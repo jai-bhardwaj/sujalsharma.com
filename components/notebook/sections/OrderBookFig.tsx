@@ -1,29 +1,29 @@
 import Fig from '../Fig'
 import { PROJECTS } from '@/lib/constants'
 
-const PNCL = PROJECTS.find((p) => p.id === 'pinnacle') ?? PROJECTS[0]
+const BOOK = PROJECTS.find((p) => p.id === 'order-book') ?? PROJECTS[0]
 
-export default function PinnacleFig() {
+export default function OrderBookFig() {
   return (
     <section style={{ marginBottom: 'var(--s-section)' }}>
       <Fig
-        number="02"
-        title="Pinnacle Trading Platform"
-        caption="Python + TypeScript · OSS · pub/sub backend + Next.js control plane · Angel One"
+        number="01"
+        title="Order Book & Matching Engine"
+        caption="C++23 · written by hand · price-time priority · MIT"
       >
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-x-10 gap-y-8 items-start">
-          {/* Pipeline diagram */}
+          {/* Architecture diagram */}
           <div
             style={{
               background: 'var(--paper)',
               padding: 'var(--s-card)',
               border: '1px solid var(--rule)',
             }}
-            aria-label="Pinnacle trading pipeline: strategy engine -> Redis -> order manager -> Angel One"
+            aria-label="Order book diagram"
           >
             <div className="diagram-scroll">
               <div className="diagram-scroll-inner">
-                <PipelineDiagram />
+                <ArchitectureDiagram />
               </div>
             </div>
 
@@ -31,9 +31,9 @@ export default function PinnacleFig() {
               className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 mt-6 pt-6"
               style={{ borderTop: '1px solid var(--rule)' }}
             >
-              <Spec label="broker" value="Angel One" sub="paper + live" />
-              <Spec label="transport" value="Redis p/s" sub="fan-out" />
-              <Spec label="strategies" value="MA · RSI" sub="extensible" />
+              <Spec label="ns / order · 1M" value="125" />
+              <Spec label="orders / sec" value="~8M" />
+              <Spec label="tests" value="8" />
             </div>
           </div>
 
@@ -48,7 +48,7 @@ export default function PinnacleFig() {
                 marginBottom: 'var(--s-6)',
               }}
             >
-              {PNCL.longDescription}
+              {BOOK.longDescription}
             </p>
 
             <ul
@@ -62,7 +62,7 @@ export default function PinnacleFig() {
                 gap: 'var(--s-3)',
               }}
             >
-              {PNCL.repos?.map((r) => (
+              {BOOK.repos?.map((r) => (
                 <li key={r.url}>
                   <a
                     href={r.url}
@@ -71,7 +71,7 @@ export default function PinnacleFig() {
                     className="link-ink"
                     style={{ color: 'var(--ink)' }}
                   >
-                    → {r.label} repo
+                    → source on {r.label}
                   </a>
                 </li>
               ))}
@@ -90,7 +90,7 @@ export default function PinnacleFig() {
                 lineHeight: 1.7,
               }}
             >
-              {PNCL.technologies.join(' · ')}
+              {BOOK.technologies.join(' · ')}
             </div>
           </div>
         </div>
@@ -99,8 +99,7 @@ export default function PinnacleFig() {
   )
 }
 
-function PipelineDiagram() {
-  // Five stages in a row, with broker as terminal node
+function ArchitectureDiagram() {
   return (
     <svg
       viewBox="0 0 600 220"
@@ -108,80 +107,59 @@ function PipelineDiagram() {
       style={{ maxHeight: 220, minHeight: 140 }}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label="Pinnacle trading pipeline diagram"
+      aria-label="Orders flow into the price-time matcher, which outputs trades"
     >
-      <Stage x={10} y={70} label="STRATEGY" sub="ma · rsi · …" />
-      <Stage x={140} y={70} label="REDIS PUB/SUB" sub="signal bus" />
-      <Stage x={290} y={70} label="ORDER MGR" sub="lifecycle" highlight />
-      <Stage x={420} y={70} label="ANGEL ONE" sub="paper + live" terminal />
+      <Node x={20} y={70} label="ORDERS" sub="buy · sell" />
+      <Node x={220} y={70} label="MATCHER" sub="price-time" highlight />
+      <Node x={420} y={70} label="TRADES" sub="fills · rests" />
 
-      <Arrow x1={130} y1={100} x2={140} y2={100} />
-      <Arrow x1={270} y1={100} x2={290} y2={100} />
-      <Arrow x1={400} y1={100} x2={420} y2={100} />
+      <Line x1={180} y1={100} x2={220} y2={100} />
+      <Line x1={380} y1={100} x2={420} y2={100} />
 
-      {/* Flowing signal pulse: travels strategy → broker, paced to
-          the natural rhythm of a strategy emitting a fill. */}
+      {/* Flowing data pulse: travels orders → trades */}
       <g
         className="flow-dot"
         style={
           {
-            '--flow-distance': '410px',
-            '--flow-dur': '4.4s',
+            '--flow-distance': '240px',
+            '--flow-dur': '3.8s',
           } as React.CSSProperties
         }
       >
-        <circle cx={130} cy={100} r={4.5} fill="oklch(0.58 0.20 32)" />
-        <circle cx={130} cy={100} r={9} fill="oklch(0.58 0.20 32)" opacity={0.25} />
+        <circle cx={180} cy={100} r={4.5} fill="oklch(0.58 0.20 32)" />
+        <circle cx={180} cy={100} r={9} fill="oklch(0.58 0.20 32)" opacity={0.25} />
       </g>
 
-      {/* Frontend branch */}
-      <line
-        x1={365}
-        y1={130}
-        x2={365}
-        y2={185}
-        stroke="oklch(0.86 0.014 85)"
-        strokeWidth="1.2"
-        strokeDasharray="3 4"
-      />
+      <Line x1={300} y1={130} x2={300} y2={185} dashed />
       <text
-        x={377}
+        x={314}
         y={188}
         fontFamily="var(--font-mono)"
         fontSize="14"
         letterSpacing="0.1em"
         fill="oklch(0.62 0.014 85)"
       >
-        ↳ next.js · prisma · postgres
+        ↳ cancel by order id
       </text>
     </svg>
   )
 }
 
-function Stage({
+function Node({
   x,
   y,
   label,
   sub,
   highlight,
-  terminal,
 }: {
   x: number
   y: number
   label: string
   sub: string
   highlight?: boolean
-  terminal?: boolean
 }) {
-  const w = 120
+  const w = 160
   const h = 60
-  const fill = highlight
-    ? 'oklch(0.30 0.022 65)'
-    : terminal
-      ? 'oklch(0.45 0.18 32 / 0.10)'
-      : 'transparent'
-  const stroke = terminal ? 'oklch(0.58 0.20 32)' : 'oklch(0.86 0.014 85)'
-  const labelColor = terminal ? 'oklch(0.58 0.20 32)' : 'oklch(0.86 0.014 85)'
   return (
     <g>
       <rect
@@ -189,8 +167,8 @@ function Stage({
         y={y}
         width={w}
         height={h}
-        fill={fill}
-        stroke={stroke}
+        fill={highlight ? 'oklch(0.30 0.022 65)' : 'transparent'}
+        stroke="oklch(0.86 0.014 85)"
         strokeWidth="1.4"
       />
       <text
@@ -198,10 +176,10 @@ function Stage({
         y={y + 26}
         textAnchor="middle"
         fontFamily="var(--font-mono)"
-        fontSize="13"
+        fontSize="14"
         fontWeight="500"
-        letterSpacing="0.12em"
-        fill={labelColor}
+        letterSpacing="0.14em"
+        fill="oklch(0.86 0.014 85)"
       >
         {label}
       </text>
@@ -210,7 +188,7 @@ function Stage({
         y={y + 46}
         textAnchor="middle"
         fontFamily="var(--font-mono)"
-        fontSize="11"
+        fontSize="12"
         fill="oklch(0.62 0.014 85)"
       >
         {sub}
@@ -219,16 +197,18 @@ function Stage({
   )
 }
 
-function Arrow({
+function Line({
   x1,
   y1,
   x2,
   y2,
+  dashed,
 }: {
   x1: number
   y1: number
   x2: number
   y2: number
+  dashed?: boolean
 }) {
   return (
     <>
@@ -239,24 +219,19 @@ function Arrow({
         y2={y2}
         stroke="oklch(0.86 0.014 85)"
         strokeWidth="1.2"
+        strokeDasharray={dashed ? '3 4' : undefined}
       />
-      <polygon
-        points={`${x2},${y2 - 4} ${x2 + 6},${y2} ${x2},${y2 + 4}`}
-        fill="oklch(0.86 0.014 85)"
-      />
+      {!dashed && (
+        <polygon
+          points={`${x2},${y2 - 4} ${x2 + 6},${y2} ${x2},${y2 + 4}`}
+          fill="oklch(0.86 0.014 85)"
+        />
+      )}
     </>
   )
 }
 
-function Spec({
-  label,
-  value,
-  sub,
-}: {
-  label: string
-  value: string
-  sub?: string
-}) {
+function Spec({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div
@@ -276,20 +251,6 @@ function Spec({
       >
         {value}
       </div>
-      {sub && (
-        <div
-          style={{
-            marginTop: 2,
-            fontFamily: 'var(--font-mono)',
-            fontSize: 10,
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
-            color: 'var(--graphite)',
-          }}
-        >
-          {sub}
-        </div>
-      )}
     </div>
   )
 }

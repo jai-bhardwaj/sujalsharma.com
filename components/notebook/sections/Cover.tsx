@@ -55,7 +55,9 @@ export default function Cover() {
             >
               {PERSON.company}
             </a>
-            , {PERSON.years} years in. Hyderabad, India.
+            , {PERSON.years} years in. Backend data systems at work, C++ and RAG on
+            the side. Based in Hyderabad; open to remote roles and to India,
+            Singapore, Hong Kong and Europe.
           </p>
 
           <dl

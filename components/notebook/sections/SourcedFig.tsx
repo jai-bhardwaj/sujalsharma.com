@@ -1,29 +1,29 @@
 import Fig from '../Fig'
 import { PROJECTS } from '@/lib/constants'
 
-const MACH = PROJECTS.find((p) => p.id === 'mach-zero') ?? PROJECTS[0]
+const SRCD = PROJECTS.find((p) => p.id === 'sourced') ?? PROJECTS[0]
 
-export default function Mach0Fig() {
+export default function SourcedFig() {
   return (
     <section style={{ marginBottom: 'var(--s-section)' }}>
       <Fig
-        number="01"
-        title="Match Engine"
-        caption="C++20 · personal project · target sub-microsecond · code private, demo open"
+        number="02"
+        title="Sourced"
+        caption="TypeScript · RAG from scratch · every quote checked · live demo"
       >
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-x-10 gap-y-8 items-start">
-          {/* Architecture diagram */}
+          {/* Pipeline diagram */}
           <div
             style={{
               background: 'var(--paper)',
               padding: 'var(--s-card)',
               border: '1px solid var(--rule)',
             }}
-            aria-label="Match engine architecture diagram"
+            aria-label="Sourced pipeline: upload, search, Claude, quote check"
           >
             <div className="diagram-scroll">
               <div className="diagram-scroll-inner">
-                <ArchitectureDiagram />
+                <PipelineDiagram />
               </div>
             </div>
 
@@ -31,9 +31,9 @@ export default function Mach0Fig() {
               className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 mt-6 pt-6"
               style={{ borderTop: '1px solid var(--rule)' }}
             >
-              <Spec label="p50 target" value="< 1 μs" />
-              <Spec label="p99 target" value="< 2.5 μs" />
-              <Spec label="tput target" value="1M+ msg/s" />
+              <Spec label="search" value="BM25 + vectors" sub="rank fusion" />
+              <Spec label="quotes" value="checked" sub="word for word" />
+              <Spec label="tests" value="653" sub="npm test" />
             </div>
           </div>
 
@@ -48,7 +48,7 @@ export default function Mach0Fig() {
                 marginBottom: 'var(--s-6)',
               }}
             >
-              {MACH.longDescription}
+              {SRCD.longDescription}
             </p>
 
             <ul
@@ -62,35 +62,32 @@ export default function Mach0Fig() {
                 gap: 'var(--s-3)',
               }}
             >
-              {MACH.demo && (
+              {SRCD.demo && (
                 <li>
                   <a
-                    href={MACH.demo}
+                    href={SRCD.demo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="link-ink"
+                    style={{ color: 'var(--stamp)' }}
+                  >
+                    → try the live demo
+                  </a>
+                </li>
+              )}
+              {SRCD.repos?.map((r) => (
+                <li key={r.url}>
+                  <a
+                    href={r.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="link-ink"
                     style={{ color: 'var(--ink)' }}
                   >
-                    → live demo
+                    → source on {r.label}
                   </a>
                 </li>
-              )}
-              <li>
-                <a href="/race" className="link-ink" style={{ color: 'var(--stamp)' }}>
-                  → race the engine
-                </a>
-              </li>
-              <li
-                style={{
-                  color: 'var(--graphite)',
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                  fontSize: '10px',
-                  marginTop: 'var(--s-2)',
-                }}
-              >
-                source available on request
-              </li>
+              ))}
             </ul>
 
             <div
@@ -106,7 +103,7 @@ export default function Mach0Fig() {
                 lineHeight: 1.7,
               }}
             >
-              {MACH.technologies.join(' · ')}
+              {SRCD.technologies.join(' · ')}
             </div>
           </div>
         </div>
@@ -115,7 +112,8 @@ export default function Mach0Fig() {
   )
 }
 
-function ArchitectureDiagram() {
+function PipelineDiagram() {
+  // Five stages in a row, with broker as terminal node
   return (
     <svg
       viewBox="0 0 600 220"
@@ -123,59 +121,79 @@ function ArchitectureDiagram() {
       style={{ maxHeight: 220, minHeight: 140 }}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label="Match engine pipeline: market feed flows into matcher then to WAL"
+      aria-label="Sourced pipeline diagram"
     >
-      <Node x={20} y={70} label="MARKET FEED" sub="binance · nse" />
-      <Node x={220} y={70} label="MATCHER" sub="lock-free" highlight />
-      <Node x={420} y={70} label="WAL + REPLAY" sub="postgres · questdb" />
+      <Stage x={10} y={70} label="UPLOAD" sub="pdf · docx · csv" />
+      <Stage x={140} y={70} label="SEARCH" sub="bm25 + vectors" />
+      <Stage x={290} y={70} label="CLAUDE" sub="must quote" highlight />
+      <Stage x={420} y={70} label="VERIFY" sub="every quote" terminal />
 
-      <Line x1={180} y1={100} x2={220} y2={100} />
-      <Line x1={380} y1={100} x2={420} y2={100} />
+      <Arrow x1={130} y1={100} x2={140} y2={100} />
+      <Arrow x1={270} y1={100} x2={290} y2={100} />
+      <Arrow x1={400} y1={100} x2={420} y2={100} />
 
-      {/* Flowing data pulse: travels feed → wal */}
+      {/* Flowing pulse: travels upload → verify. */}
       <g
         className="flow-dot"
         style={
           {
-            '--flow-distance': '240px',
-            '--flow-dur': '3.8s',
+            '--flow-distance': '410px',
+            '--flow-dur': '4.4s',
           } as React.CSSProperties
         }
       >
-        <circle cx={180} cy={100} r={4.5} fill="oklch(0.58 0.20 32)" />
-        <circle cx={180} cy={100} r={9} fill="oklch(0.58 0.20 32)" opacity={0.25} />
+        <circle cx={130} cy={100} r={4.5} fill="oklch(0.58 0.20 32)" />
+        <circle cx={130} cy={100} r={9} fill="oklch(0.58 0.20 32)" opacity={0.25} />
       </g>
 
-      <Line x1={300} y1={130} x2={300} y2={185} dashed />
+      {/* Frontend branch */}
+      <line
+        x1={365}
+        y1={130}
+        x2={365}
+        y2={185}
+        stroke="oklch(0.86 0.014 85)"
+        strokeWidth="1.2"
+        strokeDasharray="3 4"
+      />
       <text
-        x={314}
+        x={377}
         y={188}
         fontFamily="var(--font-mono)"
         fontSize="14"
         letterSpacing="0.1em"
         fill="oklch(0.62 0.014 85)"
       >
-        ↳ risk · pre-trade checks
+        ↳ no verified quote, no answer
       </text>
     </svg>
   )
 }
 
-function Node({
+function Stage({
   x,
   y,
   label,
   sub,
   highlight,
+  terminal,
 }: {
   x: number
   y: number
   label: string
   sub: string
   highlight?: boolean
+  terminal?: boolean
 }) {
-  const w = 160
+  const w = 120
   const h = 60
+  const fill = highlight
+    ? 'oklch(0.30 0.022 65)'
+    : terminal
+      ? 'oklch(0.45 0.18 32 / 0.10)'
+      : 'transparent'
+  const stroke = terminal ? 'oklch(0.58 0.20 32)' : 'oklch(0.86 0.014 85)'
+  const labelColor = terminal ? 'oklch(0.58 0.20 32)' : 'oklch(0.86 0.014 85)'
   return (
     <g>
       <rect
@@ -183,8 +201,8 @@ function Node({
         y={y}
         width={w}
         height={h}
-        fill={highlight ? 'oklch(0.30 0.022 65)' : 'transparent'}
-        stroke="oklch(0.86 0.014 85)"
+        fill={fill}
+        stroke={stroke}
         strokeWidth="1.4"
       />
       <text
@@ -192,10 +210,10 @@ function Node({
         y={y + 26}
         textAnchor="middle"
         fontFamily="var(--font-mono)"
-        fontSize="14"
+        fontSize="13"
         fontWeight="500"
-        letterSpacing="0.14em"
-        fill="oklch(0.86 0.014 85)"
+        letterSpacing="0.12em"
+        fill={labelColor}
       >
         {label}
       </text>
@@ -204,7 +222,7 @@ function Node({
         y={y + 46}
         textAnchor="middle"
         fontFamily="var(--font-mono)"
-        fontSize="12"
+        fontSize="11"
         fill="oklch(0.62 0.014 85)"
       >
         {sub}
@@ -213,18 +231,16 @@ function Node({
   )
 }
 
-function Line({
+function Arrow({
   x1,
   y1,
   x2,
   y2,
-  dashed,
 }: {
   x1: number
   y1: number
   x2: number
   y2: number
-  dashed?: boolean
 }) {
   return (
     <>
@@ -235,19 +251,24 @@ function Line({
         y2={y2}
         stroke="oklch(0.86 0.014 85)"
         strokeWidth="1.2"
-        strokeDasharray={dashed ? '3 4' : undefined}
       />
-      {!dashed && (
-        <polygon
-          points={`${x2},${y2 - 4} ${x2 + 6},${y2} ${x2},${y2 + 4}`}
-          fill="oklch(0.86 0.014 85)"
-        />
-      )}
+      <polygon
+        points={`${x2},${y2 - 4} ${x2 + 6},${y2} ${x2},${y2 + 4}`}
+        fill="oklch(0.86 0.014 85)"
+      />
     </>
   )
 }
 
-function Spec({ label, value }: { label: string; value: string }) {
+function Spec({
+  label,
+  value,
+  sub,
+}: {
+  label: string
+  value: string
+  sub?: string
+}) {
   return (
     <div>
       <div
@@ -267,6 +288,20 @@ function Spec({ label, value }: { label: string; value: string }) {
       >
         {value}
       </div>
+      {sub && (
+        <div
+          style={{
+            marginTop: 2,
+            fontFamily: 'var(--font-mono)',
+            fontSize: 10,
+            letterSpacing: '0.1em',
+            textTransform: 'uppercase',
+            color: 'var(--graphite)',
+          }}
+        >
+          {sub}
+        </div>
+      )}
     </div>
   )
 }

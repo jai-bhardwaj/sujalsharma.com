@@ -5,17 +5,17 @@ export const PERSON = {
   handle: 'sujal',
   role: 'software engineer',
   level: 'SWE:L2',
-  years: 2,
-  company: 'Orbital',
+  years: 2.5,
+  company: 'Fairground (formerly Orbital)',
   companyBlurb: 'AI sales intel for SMBs',
   companyUrl: 'https://withorbital.com',
   orbitalStartDate: '2024-06-01T00:00:00Z',
   orbitalBlurb:
-    "At Orbital I'm building the sync system — pulling objects from different CRMs and CSVs, and moving prospect records out of a ClickHouse directory into our Postgres object tables on BullMQ workers under Kubernetes. Most of what I write touches backend throughput, messy real-world data, and the glue that turns it into something a sales rep can actually use.",
+    "At work I build the sync system: it pulls prospect records from Salesforce, HubSpot, Attio, CSV uploads and Snowflake into Postgres, with OAuth, webhooks, idempotent writes and a replayable dead-letter queue, on BullMQ jobs running on Kubernetes. Before this, at Mudraksh & McShaw, I took an analytics page from 15 s to 1.2 s.",
   location: 'Hyderabad, India',
   workMode: 'onsite',
   availability: 'open to opportunities',
-  focus: 'low-latency systems · HFT · execution engines',
+  focus: 'low-latency C++ · backend data systems · RAG',
   stack: [
     'C++20',
     'TypeScript',
@@ -59,33 +59,33 @@ export interface Project {
 
 export const PROJECTS: Project[] = [
   {
-    id: 'mach-zero',
-    ticker: 'MACH-0',
-    title: 'Mach-Zero',
-    lang: 'C++20',
+    id: 'order-book',
+    ticker: 'LOB',
+    title: 'Order Book & Matching Engine',
+    lang: 'C++23',
     status: 'OSS',
-    lastCommit: 'oct 2026',
+    lastCommit: 'dec 2026',
     featured: true,
-    description: 'C++20 algorithmic trading system, built solo with heavy AI assistance',
+    description: 'Limit order book and matching engine in C++23, price-time priority, measured',
     longDescription:
-      "A C++20 trading system I built solo with heavy AI assistance, to learn low-latency engineering from the ground up. Order book, pre-trade risk gate, strategy engine and a replayable WAL over Aeron IPC and an SBE wire format, with a QuestDB tick store and a Next.js 16 control plane. ~11,100 lines of hand-written C++ plus a 24,300-line dashboard, 173 tests. The repo also documents a latency table I withdrew: the harness was timing a single operation between two steady_clock reads, and on Apple silicon that clock's 41.7ns tick meant every published figure was one or two ticks of the instrument rather than a measurement of the code.",
-    technologies: [
-      'C++20',
-      'Next.js 16',
-      'React 19',
-      'TypeScript',
-      'PostgreSQL',
-      'QuestDB',
-      'WebSocket',
-    ],
-    repos: [{ label: 'github', url: 'https://github.com/jai-bhardwaj/mach-zero' }],
-    demo: 'https://mach-zero.vercel.app',
-    metrics: [
-      { label: 'match p50',    target: '< 1 μs',      note: 'target' },
-      { label: 'match p99',    target: '< 2.5 μs',    note: 'target' },
-      { label: 'tick→trade',   target: '< 25 μs',     note: 'target' },
-      { label: 'throughput',   target: '1M+ msg/s',   note: 'target' },
-    ],
+      "A limit order book and matching engine I wrote myself in C++23: one file, standard library only. Price-time priority (best price first, then first in, first out at each price), partial fills, trades at the resting order's price, cancel by order id, and prices in integer ticks so there is no floating-point rounding. Each side is an ordered map of price levels, each level a FIFO list, with a hash map from order id to its place for cancel. 8 tests cover fills, FIFO priority, multi-level walks and cancels. On a MacBook Air (M1) at -O2 it matches 1M orders in about 125 ms (about 8M orders a second), and stays between 122 and 161 ns per order from 1M to 100M orders.",
+    technologies: ['C++23', 'STL', 'Price-time priority', 'Benchmarks', 'MIT'],
+    repos: [{ label: 'github', url: 'https://github.com/jai-bhardwaj/matching-engine' }],
+  },
+  {
+    id: 'sourced',
+    ticker: 'SRCD',
+    title: 'Sourced',
+    lang: 'TypeScript',
+    status: 'OSS',
+    lastCommit: 'dec 2026',
+    featured: true,
+    description: 'Ask questions about your own documents; every answer cites the exact passage',
+    longDescription:
+      "Upload PDF, Word, Excel, PowerPoint or CSV files and ask questions in plain English. Every answer cites the exact passage it came from. Retrieval is written from scratch, with no LangChain and no vector-database service: BM25 keyword search in SQLite FTS5 plus optional Voyage embeddings, merged by reciprocal rank fusion. Claude has to quote its sources, and the server checks each quote word for word against the passage. An answer with no verified quote is never shown; the closest passages are shown instead. A new version of a file deletes the old text in the same transaction, every query is scoped to the signed-in user, and text in a document that tries to give the AI orders is flagged and treated as plain content. 653 tests.",
+    technologies: ['TypeScript', 'Next.js 16', 'Tailwind 4', 'Express 5', 'SQLite FTS5', 'Claude API', 'Voyage AI'],
+    repos: [{ label: 'github', url: 'https://github.com/jai-bhardwaj/virallens-takehome' }],
+    demo: 'https://virallens-takehome.vercel.app',
   },
   {
     id: 'restore-proof',
@@ -144,37 +144,6 @@ export const PROJECTS: Project[] = [
     repos: [{ label: 'github', url: 'https://github.com/jai-bhardwaj/spsc-queue' }],
   },
   {
-    id: 'pinnacle',
-    ticker: 'PNCL',
-    title: 'Pinnacle Trading Platform',
-    lang: 'Python · TypeScript',
-    status: 'OSS',
-    lastCommit: 'oct 2025',
-    featured: true,
-    description: 'Multi-user algo trading platform: pub/sub backend + Next.js control plane',
-    longDescription:
-      "End-to-end algorithmic trading platform. Python backend pushes signals from a strategy engine through Redis pub/sub to an order manager that executes against Angel One (paper or live). Next.js 15 frontend on Prisma/Postgres for users, strategies, orders, and portfolio tracking. Two repos, one system.",
-    technologies: [
-      'Python',
-      'Redis',
-      'Angel One API',
-      'Next.js 15',
-      'Prisma',
-      'PostgreSQL',
-      'MobX',
-      'Tailwind CSS',
-    ],
-    repos: [
-      { label: 'backend', url: 'https://github.com/jai-bhardwaj/trading-backend' },
-      { label: 'frontend', url: 'https://github.com/jai-bhardwaj/pinnaclealgo' },
-    ],
-    metrics: [
-      { label: 'broker',      target: 'Angel One',     note: 'live + paper' },
-      { label: 'transport',   target: 'Redis pub/sub', note: 'fan-out' },
-      { label: 'strategies',  target: 'MA · RSI · …',   note: 'extensible' },
-    ],
-  },
-  {
     id: 'k8secret',
     ticker: 'K8S-1',
     title: 'K8Secret',
@@ -196,20 +165,3 @@ export const PROJECTS: Project[] = [
     ],
   },
 ]
-
-/** Realistic HFT engine latency distribution, in nanoseconds.
- *  Calibrated to Mach-Zero p50/p99 targets — biased lognormal. */
-export const ENGINE_LATENCY = {
-  p50_ns: 800,
-  p99_ns: 2400,
-  floor_ns: 420,
-  ceil_ns: 6500,
-} as const
-
-export type ArenaResult = {
-  userMs: number
-  engineNs: number
-  multiplier: number
-  at: number
-}
-

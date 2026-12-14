@@ -4,31 +4,33 @@ import RevealRoot from '@/components/notebook/RevealRoot'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://sujalsharma.com'),
-  title: 'Sujal Sharma — Software Engineer',
+  title: 'Sujal Sharma — Backend & C++ Software Engineer',
   description:
-    "Engineer's notebook. Software engineer at Orbital (2y). Building Mach-Zero, a C++20 HFT-style match engine, for fun. Hyderabad, India.",
+    'Software engineer in Hyderabad, 2.5 years in. Backend data systems at work; a C++ order book at ~125 ns/order and Sourced, a RAG app with checked citations.',
   keywords: [
     'Sujal Sharma',
     'software engineer',
+    'backend engineer',
     'C++',
-    'Mach-Zero',
-    'Orbital',
+    'order book',
+    'matching engine',
+    'RAG',
+    'TypeScript',
     'Hyderabad',
-    'low latency',
-    'portfolio',
   ],
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    title: "Sujal Sharma — Engineer's Notebook",
+    title: 'Sujal Sharma — Backend & C++ Engineer',
     description:
-      "Software engineer at Orbital. On the side: Mach-Zero, a C++ match engine. Race it — you'll lose by ~300,000×.",
+      'C++ limit order book at ~125 ns per order, and Sourced: ask your documents, every quote checked.',
     siteName: 'Sujal Sharma',
   },
   twitter: {
     card: 'summary_large_image',
-    title: "Sujal Sharma — Engineer's Notebook",
-    description: 'Race my C++ match engine. You will lose by ~300,000×.',
+    title: 'Sujal Sharma — Backend & C++ Engineer',
+    description:
+      'C++ limit order book at ~125 ns per order, and Sourced: ask your documents, every quote checked.',
   },
   robots: { index: true, follow: true },
 }

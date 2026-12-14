@@ -5,7 +5,6 @@ import Link from 'next/link'
 
 const NAV = [
   { label: 'Work', href: '/#work' },
-  { label: 'Race', href: '/race' },
   { label: 'Contact', href: '/#contact' },
 ]
 
