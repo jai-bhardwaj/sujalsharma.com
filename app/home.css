@@ -1158,3 +1158,13 @@ html:has(.home) body {
     padding: 18px 16px;
   }
 }
+
+.home .hero .wrap.proof-wrap {
+  display: block;
+}
+.home .proof .big.wrapok {
+  white-space: normal;
+}
+.home .proof .big.wrapok > span {
+  white-space: nowrap;
+}

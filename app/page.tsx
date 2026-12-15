@@ -111,7 +111,7 @@ export default function Home() {
               </p>
             </div>
           </div>
-          <div className="wrap">
+          <div className="wrap proof-wrap">
             <div className="proof" data-reveal aria-label="Results I can point to">
               <div>
                 <div className="big num acc">
@@ -122,8 +122,13 @@ export default function Home() {
                 <div className="src">C++ order book</div>
               </div>
               <div>
-                <div className="big num">
-                  15<small>s</small> → 1.2<small>s</small>
+                <div className="big num wrapok">
+                  <span>
+                    15<small>s</small>
+                  </span>{' '}
+                  <span>
+                    → 1.2<small>s</small>
+                  </span>
                 </div>
                 <div className="lab">analytics page load</div>
                 <div className="src">Mudraksh &amp; McShaw</div>
