@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site look B, Swiss</title>
+<meta name="claude:search" content="A one-page portfolio for a backend and C++ software engineer in a strict Swiss poster style. Huge black numerals for each project's key figure hang in a left column, with a thick top rule and one signal red accent. Reads like a timetable or a printed spec sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#0a0a0a,#f2f2f2);--mut:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#0a0a0a,#f2f2f2);--soft:light-dark(#e5e5e5,#2a2a2a);--red:light-dark(#e4002b,#ff3352);--ease:cubic-bezier(.22,1,.36,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+.w{max-width:1240px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.note{background:var(--ink);color:var(--bg);font-size:13px;text-align:center;padding:8px 16px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:4px solid var(--line)}
+header .w{display:flex;justify-content:space-between;align-items:center;height:56px}
+.nm{font-weight:800;font-stretch:112%;text-decoration:none;font-size:16px}
+nav{display:flex}
+nav a{text-decoration:none;font-size:15px;font-weight:500;padding:12px 10px}
+nav a:hover{color:var(--red)}
+nav a:focus-visible,.btn:focus-visible,.proj a:focus-visible,.list a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+.hero{padding:clamp(40px,7vw,88px) 0 clamp(32px,5vw,64px)}
+.hero h1{font-size:clamp(52px,11vw,148px);font-weight:800;font-stretch:112%;line-height:.92;letter-spacing:-.035em}
+.hero .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);margin-top:clamp(28px,4vw,48px);padding-top:20px;border-top:1px solid var(--line)}
+.hero .role{font-size:clamp(22px,2.6vw,30px);font-weight:600;font-stretch:106%;line-height:1.15}
+.hero .role span{color:var(--red)}
+.lede{font-size:17px;max-width:54ch}
+.lede+.lede{margin-top:12px;color:var(--mut)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.btn{display:inline-flex;align-items:center;height:48px;padding:0 20px;font:600 15px/1 Archivo,sans-serif;text-decoration:none;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:background .2s,color .2s}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.sec{border-top:4px solid var(--line);padding:clamp(40px,6vw,72px) 0}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;margin-bottom:24px}
+.sh h2{font-size:clamp(32px,4.4vw,52px);font-weight:800;font-stretch:112%;line-height:1;letter-spacing:-.02em}
+.sh p{color:var(--mut);max-width:56ch;align-self:end}
+
+.proj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;padding:28px 0;border-top:1px solid var(--line)}
+.fig{font-weight:800;font-stretch:112%;font-size:clamp(64px,9vw,128px);line-height:.85;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.fig small{font-size:.32em;letter-spacing:0;margin-left:6px;font-weight:600}
+.fig.red{color:var(--red)}
+.figlab{margin-top:10px;font-size:14px;color:var(--mut)}
+.proj h3{font-size:clamp(24px,2.8vw,34px);font-weight:700;font-stretch:108%;line-height:1.05}
+.proj .k{font-size:14px;color:var(--mut);margin-bottom:6px}
+.proj p.d{margin-top:12px;font-size:17px;max-width:60ch}
+.facts{display:flex;flex-wrap:wrap;gap:0;margin-top:18px;border-top:1px solid var(--soft)}
+.facts div{padding:12px 24px 0 0;margin-right:24px}
+.facts b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.facts span{font-size:13.5px;color:var(--mut)}
+.lk{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:16px}
+.lk a{font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center;text-underline-offset:4px;text-decoration-thickness:2px}
+.lk a:hover{color:var(--red)}
+
+.list a{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;padding:16px 0;border-top:1px solid var(--soft);text-decoration:none;min-height:44px}
+.list a:last-child{border-bottom:1px solid var(--soft)}
+.list b{font-weight:700;font-size:18px}
+.list span{color:var(--mut)}
+.list a:hover b{color:var(--red)}
+
+.xp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 24px}
+.xp>div{padding:22px 0;border-top:1px solid var(--line)}
+.xp .t{font-weight:700;font-size:20px;font-stretch:106%}
+.xp .s{color:var(--mut);font-size:14.5px;margin-top:2px}
+.xp ul{margin:0;padding-left:18px;display:grid;gap:8px;list-style:square}
+.xp li::marker{color:var(--red)}
+.xp h3{font-size:18px;font-weight:700;margin-bottom:10px}
+.tools{margin-top:28px;font-size:15px;color:var(--mut)}
+.tools b{color:var(--ink);font-weight:600}
+
+.ct{background:var(--red);color:#fff;padding:clamp(48px,8vw,96px) 0}
+.ct h2{font-size:clamp(40px,7vw,96px);font-weight:800;font-stretch:112%;line-height:.95;letter-spacing:-.03em}
+.ct .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:28px}
+.ct code{font:600 clamp(18px,2.4vw,26px)/1.2 Archivo,sans-serif;margin-right:8px;overflow-wrap:anywhere}
+.ct .btn{border-color:#fff;color:#fff}
+.ct .btn:hover{background:#fff;color:#e4002b}
+.ct .btn:focus-visible{outline-color:#fff}
+footer{padding:22px 0 calc(22px + env(safe-area-inset-bottom,0px));font-size:13.5px}
+footer .w{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.in{animation:in .7s var(--ease) both}.in2{animation-delay:.08s}.in3{animation-delay:.16s}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-width:760px){
+.hero .row,.sh,.proj,.list a,.xp{grid-template-columns:minmax(0,1fr)}
+.xp>div:nth-child(even){border-top:0;padding-top:0}
+.list a{gap:2px}
+nav a:not(:last-child){display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="note">Look B of 4: Swiss poster. Nothing here is live.</div>
+<header><div class="w"><a class="nm" href="#top">Sujal Sharma</a><nav aria-label="Sections"><a href="#work">Work</a><a href="#experience">Experience</a><a href="#contact">Contact</a></nav></div></header>
+<main id="top">
+<section class="hero"><div class="w">
+  <h1 class="in">Sujal<br>Sharma</h1>
+  <div class="row in in2">
+    <p class="role">Backend and C++ engineer. <span>Open to remote, India, Singapore, Hong Kong and Europe.</span></p>
+    <div>
+      <p class="lede">2.5 years at Fairground (formerly Orbital), building the sync system that moves CRM and warehouse data into Postgres.</p>
+      <p class="lede">On the side: a C++ order book that matches 1M orders in about 125 ms, and Sourced, a document Q&amp;A app that checks every quote. Based in Hyderabad.</p>
+      <div class="btns"><a class="btn pri" href="#contact">Get in touch</a><a class="btn" href="https://github.com/jai-bhardwaj">GitHub</a></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="work"><div class="w">
+  <div class="sh"><h2>Work</h2><p>Each project leads with the number that matters, taken from its own repo.</p></div>
+
+  <article class="proj">
+    <div><div class="fig red">125<small>ns</small></div><div class="figlab">per order at 1M orders, MacBook Air (M1)</div></div>
+    <div>
+      <div class="k">C++23 · systems</div>
+      <h3>Order book and matching engine</h3>
+      <p class="d">A limit order book I wrote by hand, standard library only. Best price first, then first in, first out at each price. Partial fills, trades at the resting order's price, cancel by order id, prices in integer ticks.</p>
+      <div class="facts"><div><b>122 ns</b><span>per order at 10M</span></div><div><b>~8M</b><span>orders a second</span></div><div><b>8</b><span>tests</span></div></div>
+      <div class="lk"><a href="https://github.com/jai-bhardwaj/matching-engine">Source on GitHub</a></div>
+    </div>
+  </article>
+
+  <article class="proj">
+    <div><div class="fig">653</div><div class="figlab">tests</div></div>
+    <div>
+      <div class="k">TypeScript · RAG</div>
+      <h3>Sourced</h3>
+      <p class="d">Ask questions about your own documents. Every answer cites the exact passage, and the server checks each quote word for word before it shows anything. No verified quote, no answer.</p>
+      <div class="facts"><div><b>BM25</b><span>plus vector search</span></div><div><b>Next.js</b><span>and Express</span></div><div><b>SQLite</b><span>FTS5 index</span></div></div>
+      <div class="lk"><a href="https://sourced-rag.vercel.app">Try the live demo</a><a href="https://github.com/jai-bhardwaj/sourced">Source on GitHub</a></div>
+    </div>
+  </article>
+
+  <article class="proj">
+    <div><div class="fig">MIT</div><div class="figlab">open source, native macOS</div></div>
+    <div>
+      <div class="k">Swift · macOS</div>
+      <h3>K8Secret</h3>
+      <p class="d">A native macOS app for Kubernetes: secrets decoded in place, bulk .env import, live pod logs and port-forwarding, across many clusters. Values stay masked by default.</p>
+      <div class="facts"><div><b>SwiftUI</b><span>native app</span></div><div><b>Homebrew</b><span>install</span></div></div>
+      <div class="lk"><a href="https://github.com/jai-bhardwaj/k8secret">Source on GitHub</a></div>
+    </div>
+  </article>
+
+  <div class="list">
+    <a href="https://github.com/jai-bhardwaj/driftscan"><b>driftscan</b><span>Finds rows that differ between ClickHouse and Postgres without comparing every row.</span></a>
+    <a href="https://github.com/jai-bhardwaj/evalgate"><b>evalgate</b><span>Compares prompt versions and won't name a winner the data can't back.</span></a>
+    <a href="https://github.com/jai-bhardwaj/restore-proof"><b>restore-proof</b><span>Proves Postgres backups work by restoring and querying each one.</span></a>
+  </div>
+</div></section>
+
+<section class="sec" id="experience"><div class="w">
+  <div class="sh"><h2>Experience</h2></div>
+  <div class="xp">
+    <div><div class="t">Fairground</div><div class="s">formerly Orbital · Hyderabad<br>Jun 2024 – now</div></div>
+    <div><h3>Software Engineer</h3><ul>
+      <li>Built the sync system that brings records from Salesforce, HubSpot, Attio, CSVs and Snowflake into Postgres, on BullMQ jobs running on Kubernetes.</li>
+      <li>Added OAuth for HubSpot, Attio and Salesforce, with webhooks for the first two and a 5-minute sync for Salesforce. Writes are idempotent, and failed jobs replay from a dead-letter queue.</li>
+      <li>Shipped the Inbound Page end to end on Next.js, tRPC and MobX, and cut build times by 50% on key pages.</li></ul></div>
+    <div><div class="t">Mudraksh &amp; McShaw Tech</div><div class="s">Noida<br>Sep 2023 – May 2024</div></div>
+    <div><h3>Software Development Engineer</h3><ul>
+      <li>Took an analytics page from 15 s to 1.2 s by moving MongoDB queries to pandas pipelines.</li>
+      <li>Built the React frontend for tradesage.in and set up CI/CD with Jenkins, Docker and Nginx; deploys got 40% faster.</li></ul></div>
+    <div><div class="t">AKTU</div><div class="s">Uttar Pradesh<br>2020 – 2024</div></div>
+    <div><h3>B.Tech, Computer Science</h3></div>
+  </div>
+  <p class="tools"><b>Tools:</b> C++, TypeScript, Python, Swift, Node.js, Next.js, PostgreSQL, Redis, Kubernetes, Docker</p>
+</div></section>
+</main>
+
+<section class="ct" id="contact"><div class="w">
+  <h2>Hiring for backend<br>or C++ work?</h2>
+  <div class="row"><code>0987sujals@gmail.com</code><button class="btn" id="copy" type="button">Copy email</button><a class="btn" href="https://github.com/jai-bhardwaj">GitHub</a><a class="btn" href="https://www.linkedin.com/in/sharmasujal/">LinkedIn</a></div>
+</div></section>
+<footer><div class="w"><span>© 2026 Sujal Sharma</span><span>Hyderabad, India</span></div></footer>
+<script>
+{
+  if (location.hash === "#dark" || location.hash === "#light") document.documentElement.dataset.theme = location.hash.slice(1);
+  const c = document.getElementById('copy');
+  c.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('0987sujals@gmail.com'); c.textContent = 'Copied'; }
+    catch (e) { c.textContent = 'Select and copy'; }
+    setTimeout(() => (c.textContent = 'Copy email'), 1800);
+  });
+}
+</script>
+</body>
+</html>
