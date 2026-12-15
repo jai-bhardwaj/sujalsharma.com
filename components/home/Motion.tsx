@@ -34,7 +34,7 @@ export default function Motion() {
       const start = performance.now()
       const dur = 1100
       const step = (now: number) => {
-        const t = Math.min(1, (now - start) / dur)
+        const t = Math.min(1, Math.max(0, (now - start) / dur))
         const eased = 1 - Math.pow(1 - t, 4)
         el.textContent = String(Math.round(target * eased))
         if (t < 1) requestAnimationFrame(step)

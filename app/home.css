@@ -807,11 +807,17 @@ html:has(.home) body {
   -webkit-mask-image: radial-gradient(ellipse 75% 70% at 68% 42%, #000 20%, transparent 72%);
   mask-image: radial-gradient(ellipse 75% 70% at 68% 42%, #000 20%, transparent 72%);
 }
+.home .hero-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(900px 500px at 15% -10%, light-dark(rgb(0 168 98 / 0.07), rgb(43 217 135 / 0.05)), transparent 70%);
+}
 .home .glow {
   position: absolute;
   border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.6;
+  filter: blur(56px);
+  opacity: 0.9;
 }
 @media (prefers-color-scheme: dark) {
   .home .glow {
@@ -823,7 +829,7 @@ html:has(.home) body {
   height: 420px;
   right: -60px;
   top: 40px;
-  background: radial-gradient(closest-side, light-dark(#b9f0d4, #0f5a37), transparent);
+  background: radial-gradient(closest-side, light-dark(#8fe3bb, #0f5a37), transparent);
   animation: home-drift 18s ease-in-out infinite alternate;
 }
 .home .glow.g2 {
@@ -831,7 +837,7 @@ html:has(.home) body {
   height: 300px;
   right: 34%;
   bottom: -80px;
-  background: radial-gradient(closest-side, light-dark(#d9f5e7, #0b3a25), transparent);
+  background: radial-gradient(closest-side, light-dark(#c4efd9, #0b3a25), transparent);
   animation: home-drift 22s ease-in-out -6s infinite alternate-reverse;
 }
 @keyframes home-drift {
