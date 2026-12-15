@@ -1013,3 +1013,15 @@ html:has(.home) body {
     animation: none !important;
   }
 }
+
+/* TEMPORARY: preview-only branch that forces dark to check it. Never merge. */
+:root:has(.home),
+.home {
+  color-scheme: dark !important;
+}
+.home {
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+.home .glow {
+  opacity: 0.35;
+}
