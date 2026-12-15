@@ -1013,3 +1013,148 @@ html:has(.home) body {
     animation: none !important;
   }
 }
+
+/* ---------- Pitch: headline, proof strip, live counter ---------- */
+.home .hero h1 {
+  font-size: inherit;
+  letter-spacing: normal;
+}
+.home .who {
+  display: block;
+  font: 500 15px/1.4 var(--sans);
+  letter-spacing: 0;
+  color: var(--mut);
+  margin-bottom: 14px;
+}
+.home .claim {
+  display: block;
+  font-family: var(--disp);
+  font-weight: 500;
+  font-size: clamp(40px, 5.6vw, 68px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.home .claim .w {
+  display: inline-block;
+  animation: home-word 0.9s var(--ease) both;
+  animation-delay: calc(0.12s + var(--w, 0) * 0.07s);
+}
+@keyframes home-word {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+.home .claim .hl {
+  position: relative;
+  color: var(--accink);
+  white-space: nowrap;
+}
+.home .claim .hl::after {
+  content: '';
+  position: absolute;
+  left: -0.04em;
+  right: -0.04em;
+  bottom: 0.04em;
+  height: 0.16em;
+  border-radius: 0.1em;
+  background: color-mix(in srgb, var(--acc) 30%, transparent);
+  transform-origin: left;
+  animation: home-sweep 0.9s var(--ease) 1s both;
+  z-index: -1;
+}
+@keyframes home-sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* proof strip */
+.home .proof {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: clamp(40px, 5vw, 64px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+.home .proof > div {
+  padding: 22px 24px;
+  border-left: 1px solid var(--line);
+}
+.home .proof > div:first-child {
+  border-left: 0;
+}
+.home .proof .big {
+  font-size: clamp(28px, 3vw, 36px);
+  white-space: nowrap;
+}
+.home .proof .big.acc {
+  color: var(--accink);
+}
+.home .proof .src {
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--accink);
+}
+
+/* live counter under the order book */
+.home .live {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, var(--mist), var(--card) 70%);
+  box-shadow: var(--lift);
+}
+.home .live-lab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.home .live-num {
+  margin-top: 6px;
+  font: 500 clamp(28px, 3.4vw, 40px)/1.05 var(--disp);
+  letter-spacing: -0.02em;
+  color: var(--accink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home .live-foot {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+
+@media (max-width: 900px) {
+  .home .proof {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home .proof > div:nth-child(3) {
+    border-left: 0;
+  }
+  .home .proof > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 420px) {
+  .home .proof > div {
+    padding: 18px 16px;
+  }
+}

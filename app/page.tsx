@@ -1,7 +1,9 @@
+import { Fragment } from 'react'
 import { Inter, Space_Grotesk } from 'next/font/google'
 import OrderBook from '@/components/home/OrderBook'
 import CopyEmail from '@/components/home/CopyEmail'
 import Motion from '@/components/home/Motion'
+import LiveCounter from '@/components/home/LiveCounter'
 import { SOCIAL_LINKS } from '@/lib/constants'
 import './home.css'
 
@@ -20,6 +22,17 @@ const grotesk = Space_Grotesk({
 
 const GITHUB = 'https://github.com/jai-bhardwaj'
 const EMAIL = SOCIAL_LINKS.email
+
+const CLAIM: { t: string; hl?: boolean }[] = [
+  { t: 'I' },
+  { t: 'build' },
+  { t: 'fast' },
+  { t: 'systems,' },
+  { t: 'and' },
+  { t: 'prove it', hl: true },
+  { t: 'with' },
+  { t: 'numbers.' },
+]
 
 function Arrow() {
   return <span className="ar">→</span>
@@ -55,13 +68,25 @@ export default function Home() {
                 <span className="dot" aria-hidden="true" />
                 Open to remote roles, and to India, Singapore, Hong Kong and Europe
               </div>
-              <h1 className="rise d1">Sujal Sharma</h1>
-              <p className="role rise d2">Backend and C++ software engineer</p>
+              <h1>
+                <span className="who rise d1">Sujal Sharma · Backend &amp; C++ engineer</span>
+                <span className="claim">
+                  {CLAIM.map((w, i) => (
+                    <Fragment key={i}>
+                      <span
+                        className={`w${w.hl ? ' hl' : ''}`}
+                        style={{ '--w': i } as React.CSSProperties}
+                      >
+                        {w.t}
+                      </span>{' '}
+                    </Fragment>
+                  ))}
+                </span>
+              </h1>
               <p className="lede rise d3">
-                2.5 years at <b>Fairground (formerly Orbital)</b>, building the sync system that
-                moves CRM and warehouse data into Postgres. On the side: a C++ order book and
-                matching engine, and Sourced, a document Q&amp;A app that checks every quote it
-                shows.
+                2.5 years building data sync systems at <b>Fairground (formerly Orbital)</b>. On
+                the side: a C++ order book that matches an order in about 125 ns, and Sourced, a
+                document Q&amp;A app that checks every quote before it answers.
               </p>
               <div className="cta rise d4">
                 <a className="btn pri" href="#contact">
@@ -79,10 +104,45 @@ export default function Home() {
 
             <div className="rise d3">
               <OrderBook />
+              <LiveCounter />
               <p className="cap">
                 Illustration of the book. Numbers are from the repo&apos;s benchmark on a MacBook
                 Air (M1).
               </p>
+            </div>
+          </div>
+          <div className="wrap">
+            <div className="proof" data-reveal aria-label="Results I can point to">
+              <div>
+                <div className="big num acc">
+                  <span data-count="125">125</span>
+                  <small>ns</small>
+                </div>
+                <div className="lab">per order, in the benchmark</div>
+                <div className="src">C++ order book</div>
+              </div>
+              <div>
+                <div className="big num">
+                  15<small>s</small> → 1.2<small>s</small>
+                </div>
+                <div className="lab">analytics page load</div>
+                <div className="src">Mudraksh &amp; McShaw</div>
+              </div>
+              <div>
+                <div className="big num">
+                  <span data-count="50">50</span>
+                  <small>%</small>
+                </div>
+                <div className="lab">faster builds on key pages</div>
+                <div className="src">Fairground</div>
+              </div>
+              <div>
+                <div className="big num">
+                  <span data-count="653">653</span>
+                </div>
+                <div className="lab">automated tests</div>
+                <div className="src">Sourced</div>
+              </div>
             </div>
           </div>
         </section>
