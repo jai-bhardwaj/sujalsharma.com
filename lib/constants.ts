@@ -84,8 +84,8 @@ export const PROJECTS: Project[] = [
     longDescription:
       "Upload PDF, Word, Excel, PowerPoint or CSV files and ask questions in plain English. Every answer cites the exact passage it came from. Retrieval is written from scratch, with no LangChain and no vector-database service: BM25 keyword search in SQLite FTS5 plus optional Voyage embeddings, merged by reciprocal rank fusion. Claude has to quote its sources, and the server checks each quote word for word against the passage. An answer with no verified quote is never shown; the closest passages are shown instead. A new version of a file deletes the old text in the same transaction, every query is scoped to the signed-in user, and text in a document that tries to give the AI orders is flagged and treated as plain content. 653 tests.",
     technologies: ['TypeScript', 'Next.js 16', 'Tailwind 4', 'Express 5', 'SQLite FTS5', 'Claude API', 'Voyage AI'],
-    repos: [{ label: 'github', url: 'https://github.com/jai-bhardwaj/virallens-takehome' }],
-    demo: 'https://virallens-takehome.vercel.app',
+    repos: [{ label: 'github', url: 'https://github.com/jai-bhardwaj/sourced' }],
+    demo: 'https://sourced-rag.vercel.app',
   },
   {
     id: 'restore-proof',
