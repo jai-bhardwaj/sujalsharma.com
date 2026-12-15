@@ -70,11 +70,11 @@ nav a:hover{color:var(--ink);background:var(--bg2)}
 .bhead b{color:var(--ink);font-weight:600}
 .lights{display:flex;gap:6px}.lights i{width:10px;height:10px;border-radius:50%;background:var(--line)}
 .cols{display:grid;grid-template-columns:1fr 1fr 1fr;padding:10px 18px 6px;font-size:12px;color:var(--mut)}
-.cols span:nth-child(2),.cols span:nth-child(3){text-align:right}
+.cols span:not(:first-child){text-align:right}
 .rows{padding:0 10px}
 .row{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;font-size:14px;padding:5px 8px;border-radius:6px;overflow:hidden}
 .row span{position:relative;z-index:1}
-.row span:nth-child(2),.row span:nth-child(3){text-align:right}
+.row span:not(.p){text-align:right}
 .row .bar{position:absolute;inset:0 0 0 auto;z-index:0;transition:width .7s var(--ease)}
 .ask .bar{background:var(--askbg)}.ask .p{color:var(--ask)}
 .bid .bar{background:var(--bidbg)}.bid .p{color:var(--accink)}
@@ -85,8 +85,8 @@ nav a:hover{color:var(--ink);background:var(--bg2)}
 .trade{display:flex;gap:8px;align-items:center}
 .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--mist);color:var(--accink);font-weight:500}
 .bfoot{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin-top:10px}
-.bfoot div{padding:16px 18px}
-.bfoot div+div{border-left:1px solid var(--line)}
+.bfoot>div{padding:16px 18px}
+.bfoot>div+div{border-left:1px solid var(--line)}
 .big{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(26px,3vw,32px);letter-spacing:-.02em;line-height:1}
 .big small{font-size:15px;color:var(--mut);margin-left:4px;letter-spacing:0}
 .lab{font-size:13px;color:var(--mut);margin-top:6px}
@@ -342,6 +342,7 @@ nav a:not(:last-child){display:none}
 
 <script>
 {
+  if (location.hash === "#dark" || location.hash === "#light") document.documentElement.dataset.theme = location.hash.slice(1);
   const asks = document.getElementById('asks'), bids = document.getElementById('bids');
   const mid = document.getElementById('mid'), lt = document.getElementById('lt');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
