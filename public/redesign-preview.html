@@ -142,15 +142,15 @@ section.band{padding:clamp(56px,8vw,104px) 0;border-top:1px solid var(--line)}
 .stack span{font-size:14px;padding:6px 12px;border-radius:8px;background:var(--bg2)}
 
 /* contact */
-.contact{background:var(--acc);color:#04130b;padding:clamp(56px,8vw,96px) 0}
+.contact{--cbg:light-dark(#00a862,#0e2a1c);--cink:light-dark(#04130b,#eafaf2);--cbtn:light-dark(#04130b,#2bd987);--cbtnink:light-dark(#fff,#04130b);background:var(--cbg);color:var(--cink);padding:clamp(56px,8vw,96px) 0}
 .contact .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end}
 .contact h2{font-size:clamp(32px,5vw,52px)}
 .contact p{margin-top:14px;font-size:17px;max-width:46ch}
 .mail{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.mail code{font:500 17px/1 Inter,sans-serif;background:rgb(255 255 255/.55);padding:13px 16px;border-radius:10px}
-.contact .btn{background:#04130b;color:#fff;border-color:#04130b}
-.contact .btn.ghost{background:transparent;color:#04130b;border-color:rgb(4 19 11/.35)}
-.contact .btn:focus-visible{outline-color:#04130b}
+.mail code{font:500 17px/1 Inter,sans-serif;background:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.08));padding:13px 16px;border-radius:10px}
+.contact .btn{background:var(--cbtn);color:var(--cbtnink);border-color:var(--cbtn)}
+.contact .btn.ghost{background:transparent;color:var(--cink);border-color:color-mix(in srgb,var(--cink) 35%,transparent)}
+.contact .btn:focus-visible{outline-color:var(--cink)}
 .side{display:flex;gap:10px;margin-top:14px}
 footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom,0px));font-size:13.5px;color:var(--mut)}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -173,7 +173,6 @@ nav a:not(:last-child){display:none}
 .xp>div:nth-child(even){border-top:0!important;padding-top:10px}
 .more a{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
 .more a span{grid-column:1/-1;grid-row:2}
-.figs .big small{display:block;margin:4px 0 0}
 .row{font-size:13.5px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
