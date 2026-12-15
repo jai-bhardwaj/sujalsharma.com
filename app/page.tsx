@@ -1,6 +1,7 @@
 import { Inter, Space_Grotesk } from 'next/font/google'
 import OrderBook from '@/components/home/OrderBook'
 import CopyEmail from '@/components/home/CopyEmail'
+import Motion from '@/components/home/Motion'
 import { SOCIAL_LINKS } from '@/lib/constants'
 import './home.css'
 
@@ -27,6 +28,7 @@ function Arrow() {
 export default function Home() {
   return (
     <div className={`home ${inter.variable} ${grotesk.variable}`}>
+      <Motion />
       <header className="top">
         <div className="wrap">
           <a className="brand" href="#top">
@@ -42,6 +44,11 @@ export default function Home() {
 
       <main id="top">
         <section className="hero">
+          <div className="hero-bg" aria-hidden="true">
+            <span className="grid-lines" />
+            <span className="glow g1" />
+            <span className="glow g2" />
+          </div>
           <div className="wrap">
             <div>
               <div className="status rise">
@@ -82,8 +89,11 @@ export default function Home() {
 
         <section className="band" id="work">
           <div className="wrap">
-            <div className="shead">
-              <h2>Selected work</h2>
+            <div className="shead" data-reveal>
+              <div>
+                <div className="eyebrow">01 · Work</div>
+                <h2>Selected work</h2>
+              </div>
               <p>
                 Things I built and measured myself. Every number here comes from the project&apos;s
                 own repo.
@@ -91,7 +101,7 @@ export default function Home() {
             </div>
 
             <div className="grid">
-              <article className="card wide">
+              <article className="card wide" data-reveal>
                 <div className="stackcol">
                   <div>
                     <div className="kind">C++23 · systems</div>
@@ -106,18 +116,22 @@ export default function Home() {
                   <div className="figs">
                     <div>
                       <div className="big num acc">
-                        125<small>ns</small>
+                        <span data-count="125">125</span>
+                        <small>ns</small>
                       </div>
                       <div className="lab">per order at 1M</div>
                     </div>
                     <div>
                       <div className="big num">
-                        122<small>ns</small>
+                        <span data-count="122">122</span>
+                        <small>ns</small>
                       </div>
                       <div className="lab">per order at 10M</div>
                     </div>
                     <div>
-                      <div className="big num">8</div>
+                      <div className="big num">
+                        <span data-count="8">8</span>
+                      </div>
                       <div className="lab">tests</div>
                     </div>
                   </div>
@@ -137,7 +151,7 @@ export default function Home() {
                 </div>
               </article>
 
-              <article className="card">
+              <article className="card" data-reveal style={{ '--i': 1 } as React.CSSProperties}>
                 <div>
                   <div className="kind">TypeScript · RAG</div>
                   <h3>Sourced</h3>
@@ -157,7 +171,9 @@ export default function Home() {
                     <div className="lab">quotes only</div>
                   </div>
                   <div>
-                    <div className="big num">653</div>
+                    <div className="big num">
+                      <span data-count="653">653</span>
+                    </div>
                     <div className="lab">tests</div>
                   </div>
                 </div>
@@ -177,7 +193,7 @@ export default function Home() {
                 </div>
               </article>
 
-              <article className="card">
+              <article className="card" data-reveal style={{ '--i': 2 } as React.CSSProperties}>
                 <div>
                   <div className="kind">Swift · macOS</div>
                   <h3>K8Secret</h3>
@@ -217,7 +233,7 @@ export default function Home() {
               </article>
             </div>
 
-            <div className="more">
+            <div className="more" data-reveal>
               <h3>Also built</h3>
               <a href={`${GITHUB}/driftscan`}>
                 <b>driftscan</b>
@@ -240,10 +256,13 @@ export default function Home() {
 
         <section className="band" id="experience">
           <div className="wrap">
-            <div className="shead">
-              <h2>Experience</h2>
+            <div className="shead" data-reveal>
+              <div>
+                <div className="eyebrow">02 · Experience</div>
+                <h2>Experience</h2>
+              </div>
             </div>
-            <div className="xp">
+            <div className="xp" data-reveal>
               <div>
                 <b>Fairground</b>formerly Orbital · Hyderabad
                 <br />
@@ -294,7 +313,7 @@ export default function Home() {
                 <h3>B.Tech, Computer Science</h3>
               </div>
             </div>
-            <div className="stack" aria-label="Languages and tools">
+            <div className="stack" data-reveal aria-label="Languages and tools">
               {[
                 'C++',
                 'TypeScript',
@@ -315,7 +334,8 @@ export default function Home() {
       </main>
 
       <section className="contact" id="contact">
-        <div className="wrap">
+        <div className="contact-bg" aria-hidden="true" />
+        <div className="wrap" data-reveal>
           <div>
             <h2>Hiring for backend or C++ work?</h2>
             <p>Email is the quickest way to reach me.</p>

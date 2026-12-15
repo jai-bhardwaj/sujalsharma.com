@@ -3,13 +3,13 @@
 
 :root:has(.home) {
   color-scheme: light dark;
-  background: light-dark(#ffffff, #08090a);
+  background: light-dark(#fbfbfa, #08090a);
 }
 html:has(.home) {
   scroll-padding-top: 72px;
 }
 html:has(.home) body {
-  background: light-dark(#ffffff, #08090a);
+  background: light-dark(#fbfbfa, #08090a);
   overflow-x: clip;
 }
 :root:has(.home) ::-webkit-scrollbar-thumb {
@@ -18,12 +18,12 @@ html:has(.home) body {
 
 .home {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #08090a);
-  --bg2: light-dark(#f6f7f6, #0f1112);
+  --bg: light-dark(#fbfbfa, #08090a);
+  --bg2: light-dark(#f2f4f1, #0f1112);
   --card: light-dark(#ffffff, #121416);
   --ink: light-dark(#0b0b10, #eef0ee);
   --mut: light-dark(#5b6068, #9aa1a6);
-  --line: light-dark(#e6e8e6, #1f2326);
+  --line: light-dark(#e4e7e3, #1f2326);
   --acc: light-dark(#00a862, #2bd987);
   --accink: light-dark(#007a47, #2bd987);
   --mist: light-dark(#eafaf2, #0c2117);
@@ -31,6 +31,8 @@ html:has(.home) body {
   --askbg: light-dark(#fdeced, #2a1214);
   --bidbg: light-dark(#e3f7ec, #0e2a1c);
   --shadow: light-dark(0 1px 2px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4));
+  --lift: 0 1px 2px rgb(16 32 24 / 0.05), 0 8px 20px -10px rgb(16 32 24 / 0.12);
+  --grid: light-dark(rgb(16 32 24 / 0.06), rgb(255 255 255 / 0.045));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sans: var(--font-home-sans), Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --disp: var(--font-home-disp), 'Space Grotesk', Inter, system-ui, sans-serif;
@@ -764,5 +766,244 @@ html:has(.home) body {
   .home *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ---------- Polish: light mode depth and page motion ---------- */
+@media (prefers-color-scheme: dark) {
+  .home {
+    --lift: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+}
+
+/* header gains a hairline shadow once scrolled */
+.home .top {
+  transition: box-shadow 0.3s var(--ease), background 0.3s;
+}
+.home.scrolled .top {
+  box-shadow: 0 6px 24px -12px light-dark(rgb(16 32 24 / 0.18), rgb(0 0 0 / 0.6));
+}
+
+/* hero backdrop: fading grid plus two slow green glows */
+.home .hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.home .hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.home .grid-lines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 68% 42%, #000 20%, transparent 72%);
+  mask-image: radial-gradient(ellipse 75% 70% at 68% 42%, #000 20%, transparent 72%);
+}
+.home .glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.6;
+}
+@media (prefers-color-scheme: dark) {
+  .home .glow {
+    opacity: 0.35;
+  }
+}
+.home .glow.g1 {
+  width: 520px;
+  height: 420px;
+  right: -60px;
+  top: 40px;
+  background: radial-gradient(closest-side, light-dark(#b9f0d4, #0f5a37), transparent);
+  animation: home-drift 18s ease-in-out infinite alternate;
+}
+.home .glow.g2 {
+  width: 360px;
+  height: 300px;
+  right: 34%;
+  bottom: -80px;
+  background: radial-gradient(closest-side, light-dark(#d9f5e7, #0b3a25), transparent);
+  animation: home-drift 22s ease-in-out -6s infinite alternate-reverse;
+}
+@keyframes home-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-40px, 24px, 0) scale(1.08);
+  }
+}
+.home .hero h1 {
+  font-size: clamp(42px, 6.4vw, 72px);
+  letter-spacing: -0.035em;
+}
+.home .status {
+  box-shadow: var(--lift);
+}
+.home .book {
+  box-shadow:
+    var(--shadow),
+    0 30px 70px -30px light-dark(rgb(0 60 30 / 0.28), rgb(0 0 0 / 0.75));
+}
+
+/* primary button: soft sheen on hover */
+.home .btn.pri {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 16px -8px light-dark(rgb(11 11 16 / 0.45), rgb(0 0 0 / 0.6));
+}
+.home .btn.pri::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.8s var(--ease);
+}
+.home .btn.pri:hover::after {
+  transform: translateX(120%);
+}
+.home .btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* work band sits on a soft tint so the white cards lift off it */
+.home #work {
+  background: light-dark(#f3f5f2, transparent);
+}
+.home .eyebrow {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accink);
+  letter-spacing: 0.02em;
+  margin-bottom: 10px;
+}
+.home .card {
+  position: relative;
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+.home .card > * {
+  position: relative;
+  z-index: 1;
+}
+.home .card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 0%),
+    light-dark(rgb(0 168 98 / 0.09), rgb(43 217 135 / 0.08)),
+    transparent 60%
+  );
+}
+.home .card:hover::before {
+  opacity: 1;
+}
+.home .card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 1px 2px light-dark(rgb(16 32 24 / 0.05), rgb(0 0 0 / 0.4)),
+    0 24px 48px -24px light-dark(rgb(16 32 24 / 0.22), rgb(0 0 0 / 0.8));
+}
+.home .how {
+  background: light-dark(#f4f6f3, var(--bg2));
+  border: 1px solid var(--line);
+}
+
+/* links: underline draws in on hover */
+.home .links a {
+  background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.75em) / 0 1px no-repeat;
+  transition: background-size 0.35s var(--ease), color 0.2s;
+}
+.home .links a:hover {
+  background-size: calc(100% - 1.2em) 1px;
+}
+.home .stack span {
+  transition: background 0.2s, transform 0.25s var(--ease);
+}
+.home .stack span:hover {
+  background: var(--mist);
+  transform: translateY(-1px);
+}
+
+/* contact band: deep green in light mode too, with white text */
+.home .contact {
+  --cbg: light-dark(#06663d, #0e2a1c);
+  --cink: light-dark(#ffffff, #eafaf2);
+  --cbtn: light-dark(#ffffff, #2bd987);
+  --cbtnink: light-dark(#04130b, #04130b);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: linear-gradient(
+    135deg,
+    light-dark(#04502f, #0b2418) 0%,
+    var(--cbg) 55%,
+    light-dark(#0a8250, #10331f) 100%
+  );
+}
+.home .contact-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(600px 300px at 85% 0%, rgb(255 255 255 / 0.14), transparent 70%),
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  -webkit-mask-image: linear-gradient(to left, #000, transparent 85%);
+  mask-image: linear-gradient(to left, #000, transparent 85%);
+}
+.home .contact p {
+  opacity: 0.85;
+}
+.home .mail code {
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.18);
+}
+
+/* scroll reveal: only once JS has marked the page, so it is never hidden without JS */
+.home.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.9s var(--ease),
+    transform 0.9s var(--ease);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+.home.js [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 640px) {
+  .home .glow.g1 {
+    width: 340px;
+    height: 300px;
+    right: -120px;
+    top: 0;
+  }
+  .home .glow.g2 {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .glow {
+    animation: none !important;
   }
 }
