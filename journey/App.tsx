@@ -7,6 +7,7 @@ import { Ticket, useOrderBook } from './OrderBook'
 import { QuoteCheck, SECRETS, SecretList } from './demos'
 import { STOPS, goTo, useRide } from './Ride'
 import { Drive } from './Drive'
+import { Loader } from './Loader'
 import { whistle } from './sound'
 
 const GITHUB = 'https://github.com/jai-bhardwaj'
@@ -29,7 +30,7 @@ function Copy({ done }: { done: () => void }) {
 }
 
 export default function App() {
-  const { canvas, world, line, failed, near, stop, beat } = useRide()
+  const { canvas, world, line, failed, ready, near, stop, beat } = useRide()
   const m = useOrderBook()
   const [open, setOpen] = useState<readonly boolean[]>(SECRETS.map(() => false))
   const toggle = useCallback((i: number) => setOpen((o) => o.map((v, k) => (k === i ? !v : v))), [])
@@ -38,13 +39,21 @@ export default function App() {
   useEffect(() => world?.lanterns(open), [world, open])
   useEffect(() => { if (m.filled > 0) world?.celebrate(4) }, [world, m.filled])
 
+  const [loader, setLoader] = useState(true)
+  useEffect(() => {
+    if (!ready) return
+    const t = setTimeout(() => setLoader(false), 900)
+    return () => clearTimeout(t)
+  }, [ready])
+
   const [driving, setDriving] = useState(false)
   const [passing, setPassing] = useState(0)
   const leave = (i: number) => {
     setDriving(false)
     goTo(i, 0, true)
   }
-  const canDrive = world !== null && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  // The button holds its place while the scene loads, so nothing jumps when it is ready.
+  const canDrive = !failed && (world === null || !matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   // The scene makes room: when the text is tall, the train moves up to stay clear of it.
   useEffect(() => {
@@ -86,8 +95,8 @@ export default function App() {
             <div className="top">
               <p className="when">{icon}{when}</p>
               {canDrive && i > 0 && i < STOPS.length - 1 && <>
-                <span className="wide"><Button size="lg" label="Drive from here" icon={<Line of={Gamepad2} />} onClick={() => setDriving(true)} /></span>
-                <span className="slim"><Button size="lg" label="Drive from here" isIconOnly icon={<Line of={Gamepad2} />} onClick={() => setDriving(true)} /></span>
+                <span className="wide"><Button size="lg" label="Drive from here" icon={<Line of={Gamepad2} />} isDisabled={!ready} onClick={() => setDriving(true)} /></span>
+                <span className="slim"><Button size="lg" label="Drive from here" isIconOnly icon={<Line of={Gamepad2} />} isDisabled={!ready} onClick={() => setDriving(true)} /></span>
               </>}
             </div>
             {b}
@@ -100,6 +109,8 @@ export default function App() {
   return (
     <>
       <canvas ref={canvas} className="world" onClick={pick} role="img" aria-label="A steam train travelling from Darjeeling’s tea gardens past Ghaziabad’s clock tower, Noida’s glass offices, Charminar in Hyderabad, Manhattan at night across the harbour, a snowy mountain village and a Japanese temple garden by night, to San Francisco Bay at sunrise" />
+
+      {loader && <Loader done={ready} />}
 
       <nav className="line" aria-label="Stops" ref={line}>
         <ol>
@@ -117,7 +128,7 @@ export default function App() {
             <p className="say">I build backends and AI apps in TypeScript and Node.js. This is the ride so far: three cities, three side projects.</p>
             <div className="row contact">
               <Button variant="primary" size="lg" label="Start the ride" endContent={<Line of={ArrowRight} />} onClick={() => goTo(1)} />
-              {canDrive && <Button size="lg" label="Drive the train" icon={<Line of={Gamepad2} />} onClick={() => setDriving(true)} />}
+              {canDrive && <Button size="lg" label="Drive the train" icon={<Line of={Gamepad2} />} isDisabled={!ready} onClick={() => setDriving(true)} />}
               <Button size="lg" label="Hiring? Say hello" icon={<Line of={Mail} />} onClick={() => goTo(7, 1)} />
             </div>
           </>,
@@ -142,7 +153,7 @@ export default function App() {
           ]} />,
         ])}
 
-        {section(3, <Line of={Briefcase} />, 'Fairground (formerly Orbital), 2024 to now', [
+        {section(3, <Line of={Briefcase} />, 'Fairground (formerly Orbital), 2024\u00a0to\u00a0now', [
           <p className="say">I scaled the system that keeps customers’ CRM data in sync, from five sources into Postgres.</p>,
           <Points items={[
             [ArchiveRestore, 'No lost records', 'Failed BullMQ jobs wait in a dead-letter queue and can be replayed. Retries never add duplicates.'],
@@ -166,7 +177,7 @@ export default function App() {
           </>,
         ])}
 
-        {section(5, <TypeScript />, 'Answers from your own documents, in TypeScript', [
+        {section(5, <TypeScript />, 'Answers from your own documents, in\u00a0TypeScript', [
           <QuoteCheck onCheck={onCheck} />,
           <>
             <p className="say">If the quote isn’t in the file, word for word, you don’t get the answer.</p>
@@ -178,7 +189,7 @@ export default function App() {
           </>,
         ])}
 
-        {section(6, <Swift />, 'A native macOS app for Kubernetes, in Swift', [
+        {section(6, <Swift />, 'A native macOS app for Kubernetes, in\u00a0Swift', [
           <>
             <p className="note">Kubernetes secrets stay masked until you ask. Reveal one to light its lantern.</p>
             <SecretList open={open} toggle={toggle} />

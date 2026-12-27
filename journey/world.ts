@@ -24,6 +24,8 @@ export type { Sign }
 // What the driver sees: place on the line, speed in km/h, and how hard the motor and the brake work.
 export type Ride = { t: number; kmh: number; power: number; brake: number; night: number; dest: number }
 export type World = {
+  /** Settles once the first picture can be drawn. */
+  ready: Promise<void>
   go: (t: number) => void
   point: (x: number, y: number) => void
   pick: (x: number, y: number) => number
@@ -380,17 +382,19 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     })
   }
 
-  let composer: EffectComposer | null = null
-  let bloom: UnrealBloomPass | null = null
-  if (!light) {
-    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
+  // Two pictures on a computer: a sharp one for rest and a lighter one for moving. Both are kept, so changing between them costs nothing.
+  type View = { composer: EffectComposer; bloom: UnrealBloomPass }
+  const view = (): View => {
+    const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
     composer.addPass(new RenderPass(scene, camera))
-    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), GLOW, 0.5, 1.12)
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), GLOW, 0.5, 1.12)
     const full = bloom.setSize.bind(bloom)
     bloom.setSize = (w, h) => full(w / 2, h / 2)
     composer.addPass(bloom)
     composer.addPass(new OutputPass())
+    return { composer, bloom }
   }
+  const [sharp, quick] = light ? [null, null] : [view(), view()]
 
   let target = 0
   let shown = 0
@@ -434,9 +438,9 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     pool.position.set(cx + 1.5, trackY(cx) + 6 + cab * 3, trackZ(cx) - 2 + cab * 9)
     hills.forEach((h, i) => h.material.color.copy(uniforms.low.value).lerp(uniforms.top.value, [0.34, 0.2][i]).multiplyScalar([0.86, 0.95][i]))
     peaks.haze.copy(uniforms.low.value).lerp(uniforms.top.value, 0.4).multiplyScalar(0.86)
-    if (bloom) {
-      bloom.enabled = glows && night > 0.02
-      bloom.strength = GLOW * night
+    for (const v of [sharp, quick]) if (v) {
+      v.bloom.enabled = glows && night > 0.02
+      v.bloom.strength = GLOW * night
     }
     for (const g of places.glows) g.m.emissiveIntensity = night * g.k
     letters.forEach((l, i) => {
@@ -507,10 +511,13 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     }
   }
 
-  // Quality steps down by itself on slower machines so scrolling stays smooth.
-  let scale = 1
-  let heavy = 0
-  let frames = 0
+  // While moving, the picture is a little lighter than at rest, and gets lighter still on a machine that cannot keep up.
+  // `moving` and `calm` are shares of the full resolution. At rest a computer never goes below 1.5 real pixels for each page pixel.
+  let moving = 1
+  let calm = 1
+  let slow = false
+  let tries: number[] = []
+  let gaps: number[] = []
   let skip = false
   let idle = false
   let glows = true
@@ -522,20 +529,60 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
       renderer.shadowMap.needsUpdate = true
       shadowAt = shown
     }
-    if (composer) composer.render()
+    const v = resting ? sharp : quick
+    if (v) v.composer.render()
     else renderer.render(scene, camera)
   }
-  // The picture is always full resolution at rest. Only a slow machine lowers it, and only while moving.
   let full = 1
   let ratio = 0
-  const sharpen = (rest: boolean) => {
-    const next = rest ? full : full * scale
-    if (next === ratio) return
-    ratio = next
-    renderer.setPixelRatio(ratio)
-    composer?.setPixelRatio(ratio)
-    places.sparks.size(ratio)
+  let resting = true
+  let sparks = 0
+  // The lowest share of the full resolution, for moving and for rest
+  const least = () => (light ? Math.min(1, 1.75 / full) : Math.min(1, 0.8 / full))
+  const leastCalm = () => Math.min(1, 1.5 / full)
+  const sizes = () => {
+    // Resizing the page's own canvas makes a phone stutter, so a phone keeps one size for moving and rest.
+    const next = light ? full * moving : full
+    if (next !== ratio) { ratio = next; renderer.setPixelRatio(ratio) }
+    sharp?.composer.setPixelRatio(full * calm)
+    quick?.composer.setPixelRatio(full * moving)
+    sparks = 0
   }
+  const pick = (rest: boolean) => {
+    resting = rest
+    const now = light ? ratio : full * (rest ? calm : moving)
+    if (now !== sparks) { sparks = now; places.sparks.size(now) }
+  }
+  const ease = () => {
+    if (slow) return
+    slow = true
+    // The shadow size phones use
+    if (!light) { sun.shadow.mapSize.setScalar(1536); sun.shadow.map?.dispose(); sun.shadow.map = null; shadowAt = NaN }
+  }
+  // Looks at how long frames usually take. One long pause, such as a page still loading, says nothing.
+  const judge = (gap: number, rest: boolean) => {
+    if (gap > 6000) return
+    gaps.push(gap)
+    if (gaps.length < 24 && (gaps.length < 3 || gaps.reduce((a, b) => a + b) < 1500)) return
+    const typical = gaps.sort((a, b) => a - b)[gaps.length >> 1]
+    gaps = []
+    if (rest) {
+      if (typical > (slow ? 48 : 24) && !light) {
+        if (calm > leastCalm()) { calm = Math.max(leastCalm(), calm * 0.8); sizes() }
+        ease()
+      }
+      return
+    }
+    if (typical < 21 || tries.length > 5) return
+    // If a lighter picture is no faster, the picture was not the reason. Give the sharper one back.
+    if (tries.length === 2 && typical > tries[0] * 0.9) { moving = first; tries = [0, 0, 0, 0, 0, 0]; sizes(); return }
+    tries.push(typical)
+    ease()
+    if (moving > least()) moving = Math.max(least(), moving * clamp(Math.sqrt(17 / typical), 0.4, 0.88))
+    else if (glows && sharp) glows = false
+    sizes()
+  }
+  let first = 1
   const aside = () => (canvas.clientWidth > 640 && canvas.clientHeight <= 480 ? 1 : 0)
   let plain = false
   const lens = () => {
@@ -552,7 +599,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   const frame = (now: number) => {
     raf = 0
     // At a stop the picture stays sharp and the birds, traffic and smoke stay alive. A slow machine draws every second frame there.
-    if (idle && scale < 1 && (skip = !skip)) { ask(); return }
+    if (idle && slow && (skip = !skip)) { ask(); return }
     const gap = last ? now - last : 16
     const dt = Math.min(0.05, gap / 1000)
     last = now
@@ -597,25 +644,13 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     tick = still ? 0 : dt
     const pulling = intro < 1 ? (54 * 2.2 * Math.pow(1 - clamp(intro / 0.92), 1.2) * 0.3) / 0.92 : 0
     felt = tell ? pace : clamp(speed * GAP * 0.25 + pulling, -16, 16)
+    if (rest !== idle) gaps = []
     idle = rest
-    sharpen(rest)
+    pick(rest)
     pose(shown)
     draw()
     if (still) { last = 0; return }
-    // Only a machine that is slow most of the time counts as slow. One long pause, such as a page still loading, does not.
-    if (!rest) {
-      frames++
-      if (gap > 21 && gap < 250) heavy++
-    }
-    if (frames === 60) {
-      // The picture never drops below about two thirds, because rough edges look worse than a slower ride.
-      if (heavy > 36) {
-        if (scale === 1) scale = 0.82
-        else if (glows && bloom) glows = false
-        else scale = 0.67
-      }
-      frames = heavy = 0
-    }
+    judge(gap, rest)
     ask()
   }
   const ask = () => { if (ready && !raf) raf = requestAnimationFrame(frame) }
@@ -630,9 +665,14 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     if (size === `${w} ${h} ${full}`) return
     size = `${w} ${h} ${full}`
     ratio = 0
-    sharpen(false)
+    // On a very sharp screen three quarters is plenty for something that moves.
+    if (!tries.length) moving = first = light ? 1 : Math.max(Math.min(1, 1.25 / full), 0.75)
+    moving = Math.max(least(), moving)
+    calm = Math.max(leastCalm(), calm)
     renderer.setSize(w, h, false)
-    composer?.setSize(w, h)
+    for (const v of [sharp, quick]) v?.composer.setSize(w, h)
+    sizes()
+    pick(resting)
     camera.aspect = w / h
     const rest = [lift, squeeze]
     lift = 0
@@ -655,12 +695,12 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   scene.updateMatrixWorld()
   scene.traverse((o) => { all.push({ o, culled: o.frustumCulled, visible: o.visible }); o.frustumCulled = false; o.visible = true })
   // The graphics card builds all the shaders side by side while the page stays free. The first picture follows when they are done.
-  if (composer) renderer.setRenderTarget(composer.renderTarget1)
+  if (sharp) renderer.setRenderTarget(sharp.composer.renderTarget1)
   const built = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))
   renderer.setRenderTarget(null)
-  void built.then(() => {
+  const opened = built.then(() => {
     if (gone) return
-    draw()
+    for (const rest of quick ? [true, false] : [true]) { pick(rest); draw() }
     for (const { o, culled, visible } of all) { o.frustumCulled = culled; o.visible = visible }
     shadowAt = NaN
     intro = still ? 1 : 0
@@ -670,8 +710,9 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
 
   const caster = new THREE.Raycaster()
   return {
+    ready: opened,
     go: (t) => { if (!tell) target = clamp(t, 0, LAST); ask() },
-    point: (x, y) => { if (!still && scale === 1) { px = x; py = y } },
+    point: (x, y) => { if (!still && !slow) { px = x; py = y } },
     pick: (x, y) => {
       caster.setFromCamera(new THREE.Vector2(x, y), camera)
       const hit = caster.intersectObjects(places.lamps, false)[0]
@@ -699,7 +740,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     dispose: () => {
       gone = true
       cancelAnimationFrame(raf)
-      composer?.dispose()
+      for (const v of [sharp, quick]) v?.composer.dispose()
       renderer.dispose()
     },
   }

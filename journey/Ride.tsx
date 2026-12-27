@@ -61,6 +61,7 @@ export function useRide() {
   const [world, setWorld] = useState<World | null>(null)
   const [at, setAt] = useState({ near: 0, stop: 0, beat: 0 })
   const [failed, setFailed] = useState(false)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     const el = canvas.current
@@ -86,7 +87,9 @@ export function useRide() {
       document.fonts.load('700 80px "Noto Sans Telugu"', 'హై'),
     ])
     const wait = new Promise((r) => setTimeout(r, 2500))
-    Promise.race([fonts, wait]).catch(() => undefined).then(() => {
+    // The loading picture is on screen before the building starts, because building holds the page up.
+    const painted = new Promise((r) => { setTimeout(r, 150); requestAnimationFrame(() => setTimeout(r)) })
+    Promise.all([Promise.race([fonts, wait]).catch(() => undefined), painted]).then(() => {
       if (gone) return
       try {
         made = createWorld(el, SIGNS, STOPS.map((s) => s.title), still)
@@ -96,6 +99,7 @@ export function useRide() {
         return
       }
       setWorld(made)
+      made.ready.then(() => { if (!gone) setReady(true) }, () => setReady(true))
       sync()
     })
     sync()
@@ -110,5 +114,5 @@ export function useRide() {
       made?.dispose()
     }
   }, [])
-  return { canvas, world, line, failed, ...at }
+  return { canvas, world, line, failed, ready: ready || failed, ...at }
 }
