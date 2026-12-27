@@ -40,11 +40,7 @@ export default function App() {
   useEffect(() => { if (m.filled > 0) world?.celebrate(4) }, [world, m.filled])
 
   const [loader, setLoader] = useState(true)
-  useEffect(() => {
-    if (!ready) return
-    const t = setTimeout(() => setLoader(false), 900)
-    return () => clearTimeout(t)
-  }, [ready])
+  const arrived = useCallback(() => setLoader(false), [])
 
   const [driving, setDriving] = useState(false)
   const [passing, setPassing] = useState(0)
@@ -110,7 +106,7 @@ export default function App() {
     <>
       <canvas ref={canvas} className="world" onClick={pick} role="img" aria-label="A steam train travelling from Darjeeling’s tea gardens past Ghaziabad’s clock tower, Noida’s glass offices, Charminar in Hyderabad, Manhattan at night across the harbour, a snowy mountain village and a Japanese temple garden by night, to San Francisco Bay at sunrise" />
 
-      {loader && <Loader done={ready} />}
+      {loader && <Loader done={ready} scene={canvas} gone={arrived} />}
 
       <nav className="line" aria-label="Stops" ref={line}>
         <ol>
