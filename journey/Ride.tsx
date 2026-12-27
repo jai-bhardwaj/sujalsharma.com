@@ -99,7 +99,21 @@ export function useRide() {
         return
       }
       setWorld(made)
-      made.ready.then(() => { if (!gone) setReady(true) }, () => setReady(true))
+      // The scene opens once it runs evenly, not at its first picture, because the first few are the slowest.
+      const open = () => {
+        const start = performance.now()
+        let last = start
+        let even = 0
+        const look = (now: number) => {
+          if (gone) return
+          even = now - last < 45 ? even + 1 : 0
+          last = now
+          if (even > 5 || now - start > 900) setReady(true)
+          else requestAnimationFrame(look)
+        }
+        requestAnimationFrame(look)
+      }
+      made.ready.then(open, () => setReady(true))
       sync()
     })
     sync()

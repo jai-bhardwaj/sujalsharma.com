@@ -665,8 +665,8 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     if (size === `${w} ${h} ${full}`) return
     size = `${w} ${h} ${full}`
     ratio = 0
-    // On a very sharp screen three quarters is plenty for something that moves.
-    if (!tries.length) moving = first = light ? 1 : Math.max(Math.min(1, 1.25 / full), 0.75)
+    // While moving, a large window draws no more pixels than a small one, but never less than one for each page pixel.
+    if (!tries.length) moving = first = light ? 1 : Math.min(1, Math.max(Math.sqrt(2.2e6 / (w * h)), 1) / full)
     moving = Math.max(least(), moving)
     calm = Math.max(leastCalm(), calm)
     renderer.setSize(w, h, false)

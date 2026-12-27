@@ -3,6 +3,7 @@ import '@astryxdesign/core/reset.css'
 import '@astryxdesign/core/astryx.css'
 import '../../journey/fonts.css'
 import '../../journey/site.css'
+import tunnel from '../../journey/tunnel/tunnel.webp'
 
 const TITLE = 'Sujal Sharma, backend, full-stack and AI engineer'
 const DESC =
@@ -22,6 +23,10 @@ export const viewport: Viewport = { themeColor: '#15131a', colorScheme: 'dark' }
 export default function JourneyLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        {/* The loading picture, asked for before the styles that use it */}
+        <link rel="preload" as="image" href={tunnel.src} fetchPriority="high" />
+      </head>
       <body>{children}</body>
     </html>
   )

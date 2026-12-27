@@ -106,7 +106,7 @@ export default function App() {
     <>
       <canvas ref={canvas} className="world" onClick={pick} role="img" aria-label="A steam train travelling from Darjeeling’s tea gardens past Ghaziabad’s clock tower, Noida’s glass offices, Charminar in Hyderabad, Manhattan at night across the harbour, a snowy mountain village and a Japanese temple garden by night, to San Francisco Bay at sunrise" />
 
-      {loader && <Loader done={ready} scene={canvas} gone={arrived} />}
+      {loader && <Loader done={ready} gone={arrived} />}
 
       <nav className="line" aria-label="Stops" ref={line}>
         <ol>
