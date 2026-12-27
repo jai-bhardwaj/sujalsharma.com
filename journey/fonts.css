@@ -1,0 +1,8 @@
+/* Only the letters this site uses. The full font packages also bring Cyrillic, Vietnamese and thousands of signs that never appear.
+   The two files in fonts/ hold just the letters on the Hindi and Telugu signs, so add to them when a sign changes. */
+@font-face { font-family: 'Geist Variable'; font-weight: 100 900; font-display: swap; src: url('./fonts/geist-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Geist Mono Variable'; font-weight: 100 900; font-display: swap; src: url('./fonts/geist-mono-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Big Shoulders Variable'; font-weight: 100 900; font-display: swap; src: url('./fonts/big-shoulders-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Mukta'; font-weight: 800; font-display: swap; src: url('./fonts/mukta-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-08FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: 'Mukta'; font-weight: 800; font-display: swap; src: url('./fonts/mukta-signs.woff2') format('woff2'); unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Noto Sans Telugu'; font-weight: 700; font-display: swap; src: url('./fonts/telugu-signs.woff2') format('woff2'); unicode-range: U+0C00-0C7F, U+200C-200D, U+25CC; }
