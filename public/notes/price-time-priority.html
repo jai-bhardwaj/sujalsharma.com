@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price-time priority in one C++ file | Sujal Sharma</title>
+<meta name="description" content="How my C++23 order book keeps price-time priority with a map, a list and an id index, at 122.4 ns per order.">
+<link rel="canonical" href="https://www.sujalsharma.com/notes/price-time-priority.html">
+<style>
+body{margin:0;background:#15131a;color:#ece8e1;font:18px/1.65 system-ui,sans-serif}
+main{max-width:660px;margin:0 auto;padding:56px 20px}
+h1{font-size:34px;line-height:1.2}
+h2{font-size:21px;margin-top:36px}
+a{color:#f2b366}
+pre{background:#211e28;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.88em}
+pre code{font-size:1em}
+</style>
+</head>
+<body>
+<main>
+<p><a href="/">Sujal Sharma</a></p>
+<h1>Price-time priority in one C++ file</h1>
+<p>An exchange has one basic fairness rule. The best price trades first, and at the same price, whoever came first trades first. I wrote a <a href="https://github.com/jai-bhardwaj/matching-engine">limit order book in C++23</a> to see how little code that rule needs. It is one file and uses only the standard library.</p>
+<h2>Price comes from the map</h2>
+<p>Each side of the book is a <code>std::map</code> from price to a price level. Bids sort highest first and asks sort lowest first, so the best price is always <code>begin()</code>. Prices are integer ticks, so nothing gets rounded.</p>
+<h2>Time comes from the list</h2>
+<p>Each price level holds a <code>std::list</code> of orders. New orders join the back and fills come off the front. A partly filled order stays at the front, so it keeps its place.</p>
+<pre><code>while (bid.remaining_qty &gt; 0 &amp;&amp; !asks.empty()
+       &amp;&amp; best_ask() &lt;= bid.price) {
+  PriceLevel &amp;level = asks.begin()-&gt;second;
+  Order &amp;ask = level.orders.front();
+  // trade at ask.price, the resting order's price
+}</code></pre>
+<h2>Cancel needs one more index</h2>
+<p>Searching a queue for one order would be slow. A hash map from order id to list iterator jumps straight to it. List iterators stay valid when other orders leave, so unlinking takes O(1), after an O(log P) lookup of its price level, where P is the number of levels.</p>
+<h2>What it costs</h2>
+<p>On a MacBook Air M1 at <code>-O2</code>, 10 million orders take 122.4 ns each, or 8.17 million orders per second. The test uses only ten price levels on one thread, so a real market feed would behave differently.</p>
+<h2>What I would change</h2>
+<p>Every resting order allocates a list node. Next I want a memory pool for those nodes, and a flat array of price levels in place of the map. The numbers above are what they have to beat.</p>
+</main>
+</body>
+</html>
