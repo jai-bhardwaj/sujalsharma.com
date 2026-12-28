@@ -78,6 +78,23 @@ export function heightAt(x: number, z: number) {
   return h
 }
 
+// The ground as it is drawn: its height at every corner of the mesh, worked out once. `terrain` fills it.
+const [Z0, Z1, NX, NZ] = [-118, 100, 64, 150]
+const PARTS = Math.ceil((TO - FROM) / TILE)
+const [DX, DZ] = [(TO - FROM) / PARTS / NX, (Z1 - Z0) / NZ]
+// One spare row on every side, for the slope at the edges
+const ROW = NZ + 3
+let heights: Float64Array | null = null
+const corner = (h: Float64Array, i: number, j: number) => h[(i + 1) * ROW + j + 1]
+// Height of the drawn ground between its corners. Thousands of plants ask for it, and it is many times cheaper than `heightAt`.
+const drawnAt = (x: number, z: number) => {
+  const [a, b] = [(x - FROM) / DX, (z - Z0) / DZ]
+  if (!heights || a < 0 || b < 0 || a >= PARTS * NX || b >= NZ) return heightAt(x, z)
+  const [i, j] = [Math.floor(a), Math.floor(b)]
+  const [u, v] = [a - i, b - j]
+  return (corner(heights, i, j) * (1 - u) + corner(heights, i + 1, j) * u) * (1 - v) + (corner(heights, i, j + 1) * (1 - u) + corner(heights, i + 1, j + 1) * u) * v
+}
+
 // Turf, heather and bare rock. Rock shows wherever the ground is steep, decided for every pixel.
 let turf: THREE.MeshStandardMaterial | null = null
 const ground = () => {
@@ -148,24 +165,24 @@ export function terrain() {
   const c = new THREE.Color()
   const [, , , , , gravel] = MOSS
   // Cut into tiles, so that only the ground in view is drawn.
-  const [z0, z1] = [-118, 100]
-  const parts = Math.ceil((TO - FROM) / TILE)
-  const [nx, nz] = [64, 150]
-  const [dx, dz] = [(TO - FROM) / parts / nx, (z1 - z0) / nz]
+  const [z0, z1, parts, nx, nz, dx, dz] = [Z0, Z1, PARTS, NX, NZ, DX, DZ]
+  const all = heights ?? new Float64Array((parts * nx + 3) * ROW)
+  if (!heights) for (let i = -1; i <= parts * nx + 1; i++) for (let j = -1; j <= nz + 1; j++) all[(i + 1) * ROW + j + 1] = heightAt(FROM + i * dx, z0 + j * dz)
+  heights = all
   const n = new THREE.Vector3()
   for (let k = 0; k < parts; k++) {
     const g = new THREE.PlaneGeometry(nx * dx, z1 - z0, nx, nz)
     g.rotateX(-Math.PI / 2)
     const left = FROM + k * nx * dx
-    const h = Array.from({ length: nx + 3 }, (_, i) => Array.from({ length: nz + 3 }, (_, j) => heightAt(left + (i - 1) * dx, z0 + (j - 1) * dz)))
+    const h = (i: number, j: number) => corner(all, k * nx + i, j)
     const p = g.attributes.position
     const colors = new Float32Array(p.count * 3)
     const snow = new Float32Array(p.count)
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
       const at = j * (nx + 1) + i
-      const [x, z, y] = [left + i * dx, z0 + j * dz, h[i + 1][j + 1]]
+      const [x, z, y] = [left + i * dx, z0 + j * dz, h(i, j)]
       p.setXYZ(at, x, y, z)
-      n.set((h[i][j + 1] - h[i + 2][j + 1]) / (2 * dx), 1, (h[i + 1][j] - h[i + 1][j + 2]) / (2 * dz)).normalize()
+      n.set((h(i - 1, j) - h(i + 1, j)) / (2 * dx), 1, (h(i, j - 1) - h(i, j + 1)) / (2 * dz)).normalize()
       g.attributes.normal.setXYZ(at, n.x, n.y, n.z)
       cover(c, x, z, y).lerp(gravel, (1 - ramp(2.2, 3.6, off(x, z))) * (1 - across(x).bridged))
       if (TUNNELS.some((t) => Math.abs(x - t) < 17) && off(x, z) < 6) c.copy(gravel)
@@ -450,7 +467,13 @@ const AVENUE: readonly (readonly [number, number, number, number, number])[] = [
 ]
 
 // Nothing grows on cliffs or inside the tunnel hills.
-const steep = (x: number, z: number) => TUNNELS.some((t) => Math.abs(x - t) < 24 && off(x, z) < 15) || Math.abs(heightAt(x, z + 0.8) - heightAt(x, z - 0.8)) + Math.abs(heightAt(x + 0.8, z) - heightAt(x - 0.8, z)) > 2.1
+const fall = (at: typeof heightAt, x: number, z: number) => Math.abs(at(x, z + 0.8) - at(x, z - 0.8)) + Math.abs(at(x + 0.8, z) - at(x - 0.8, z))
+const steep = (x: number, z: number) => {
+  if (TUNNELS.some((t) => Math.abs(x - t) < 24 && off(x, z) < 15)) return true
+  // The drawn ground settles the clear cases. Only close calls need the exact slope.
+  const about = fall(drawnAt, x, z)
+  return about < 0.9 || about > 3.4 ? about > 2.1 : fall(heightAt, x, z) > 2.1
+}
 
 // Snow country has only firs. Japan has cherry trees in flower, bamboo and pines.
 const pickTree = (x: number, z: number) => {
@@ -585,7 +608,8 @@ export function plants(light: boolean, time: { value: number }) {
       const x = between(left, right)
       const side = rand() < 0.86 ? 1 : -1
       const z = across(x).z + side * between(2.7, side > 0 ? 24 : 7) * across(x).n
-      const y = heightAt(x, z)
+      const about = drawnAt(x, z)
+      const y = Math.abs(about - SEA - 1) < 0.8 ? heightAt(x, z) : about
       if (y < SEA + 1 || harbour(x, z) > 0.1 || island(x, z) > 0.1 || (tea(x, z) > 0.4 && side < 0) || off(x, z) < 2.7 || (side < 0 && tile % 2 === 0 && Math.abs(x - k * GAP) < 16) || (side < 0 && built(x, z)) || steep(x, z)) continue
       const field = ramp(0.5, 0.62, fbm(x * 0.05 + 40, z * 0.09))
       d.position.set(x, y - 0.05, z)

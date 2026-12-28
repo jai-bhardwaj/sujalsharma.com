@@ -8,7 +8,44 @@ const hash = (x: number, y: number, k: number) => {
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295
 }
-// Noise that repeats without a seam. `u` and `v` run from 0 to 1, and `n` is how many cells fit across.
+// Noise that repeats without a seam, for a whole picture at once: `size` pixels square with `n` cells across.
+// The corners of the cells and the weights between them are worked out once instead of for every pixel.
+const sheet = (size: number, n: number, k: number) => {
+  const out = new Float64Array(size * size)
+  const cells = new Float64Array(n * n)
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) cells[j * n + i] = hash(i, j, k)
+  const cell = new Int32Array(size)
+  const ease = new Float64Array(size)
+  for (let x = 0; x < size; x++) {
+    const at = (x / size) * n
+    cell[x] = Math.floor(at)
+    const a = at - cell[x]
+    ease[x] = a * a * (3 - 2 * a)
+  }
+  for (let y = 0, o = 0; y < size; y++) {
+    const [low, high, q] = [cell[y] * n, ((cell[y] + 1) % n) * n, ease[y]]
+    for (let x = 0; x < size; x++, o++) {
+      const i = cell[x]
+      const i1 = i + 1 === n ? 0 : i + 1
+      const p = ease[x]
+      out[o] = (cells[low + i] * (1 - p) + cells[low + i1] * p) * (1 - q) + (cells[high + i] * (1 - p) + cells[high + i1] * p) * q
+    }
+  }
+  return out
+}
+const sheets = (size: number, n: number, k: number, count: number) => {
+  const out = new Float64Array(size * size)
+  let [amp, total] = [1, 0]
+  for (let i = 0; i < count; i++) {
+    const one = sheet(size, n << i, k + i)
+    for (let o = 0; o < out.length; o++) out[o] += one[o] * amp
+    total += amp
+    amp *= 0.55
+  }
+  for (let o = 0; o < out.length; o++) out[o] /= total
+  return out
+}
+// The same noise at a single point. `u` and `v` run from 0 to 1.
 const tiled = (u: number, v: number, n: number, k: number) => {
   const [x, y] = [u * n, v * n]
   const [i, j] = [Math.floor(x), Math.floor(y)]
@@ -28,18 +65,18 @@ const layers = (u: number, v: number, n: number, k: number, count: number) => {
   return sum / total
 }
 
-const pixels = (size: number, at: (u: number, v: number) => readonly [number, number, number, number?], color = false) => {
+const pixels = (size: number, at: (o: number) => readonly [number, number, number]) => {
   const t = canvasTexture(size, size, (c) => {
     const img = c.createImageData(size, size)
-    for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i += 4) {
-      const [r, g, b, a = 1] = at(x / size, y / size)
+    for (let o = 0, i = 0; o < size * size; o++, i += 4) {
+      const [r, g, b] = at(o)
       img.data[i] = r * 255
       img.data[i + 1] = g * 255
       img.data[i + 2] = b * 255
-      img.data[i + 3] = a * 255
+      img.data[i + 3] = 255
     }
     c.putImageData(img, 0, 0)
-  }, color)
+  }, false)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   return t
 }
@@ -72,16 +109,18 @@ let kept: ReturnType<typeof make> | null = null
 const make = () => { const set = draw(); return { ...set, relief: slopes(set.ground) } }
 const draw = () => ({
   // Red: turf. Green: cracked rock. Blue: wide, soft patches.
-  ground: pixels(512, (u, v) => {
-    const fold = Math.abs(tiled(u, v, 7, 31) * 2 - 1) * 0.6 + Math.abs(tiled(u, v, 17, 32) * 2 - 1) * 0.4
-    return [clamp(layers(u, v, 48, 3, 3) * 1.5 - 0.25), clamp(Math.pow(fold, 0.6) * 0.75 + layers(u, v, 40, 11, 2) * 0.45 - 0.1), layers(u, v, 6, 21, 4)]
-  }),
+  ground: (() => {
+    const [wide, small, turf, rock, soft] = [sheet(512, 7, 31), sheet(512, 17, 32), sheets(512, 48, 3, 3), sheets(512, 40, 11, 2), sheets(512, 6, 21, 4)]
+    return pixels(512, (o) => {
+      const fold = Math.abs(wide[o] * 2 - 1) * 0.6 + Math.abs(small[o] * 2 - 1) * 0.4
+      return [clamp(turf[o] * 1.5 - 0.25), clamp(Math.pow(fold, 0.6) * 0.75 + rock[o] * 0.45 - 0.1), soft[o]]
+    })
+  })(),
   // Soot and wear on metal: smooth where it has been wiped, dull where it has not
-  grime: pixels(256, (u, v) => {
-    const k = clamp(layers(u, v, 6, 41, 5) * 1.7 - 0.35)
-    const streak = tiled(u, v, 64, 44) * 0.12
-    return [1, 0.5 + 0.5 * clamp(k + streak), 1]
-  }),
+  grime: (() => {
+    const [soot, streak] = [sheets(256, 6, 41, 5), sheet(256, 64, 44)]
+    return pixels(256, (o) => [1, 0.5 + 0.5 * clamp(clamp(soot[o] * 1.7 - 0.35) + streak[o] * 0.12), 1])
+  })(),
   // Dressed grey stone in courses
   stone: canvasTexture(1024, 1024, (c) => {
     c.fillStyle = '#5c574f'
@@ -110,10 +149,10 @@ const draw = () => ({
       }
     }
     const img = c.getImageData(0, 0, 1024, 1024)
-    for (let y = 0, i = 0; y < 1024; y++) for (let x = 0; x < 1024; x++, i += 4) {
-      const [u, v] = [x / 1024, y / 1024]
-      const k = 0.62 + layers(u, v, 32, 51, 3) * 0.42 + (tiled(u, v, 4, 55) - 0.5) * 0.36
-      const moss = clamp(tiled(u, v, 9, 57) * 2.4 - 1.65) * 0.5
+    const [grain, light, damp] = [sheets(1024, 32, 51, 3), sheet(1024, 4, 55), sheet(1024, 9, 57)]
+    for (let o = 0, i = 0; o < 1024 * 1024; o++, i += 4) {
+      const k = 0.62 + grain[o] * 0.42 + (light[o] - 0.5) * 0.36
+      const moss = clamp(damp[o] * 2.4 - 1.65) * 0.5
       img.data[i] *= k * (1 - moss * 0.35)
       img.data[i + 1] *= k * (1 + moss * 0.05)
       img.data[i + 2] *= k * (1 - moss * 0.45)
@@ -170,12 +209,16 @@ const draw = () => ({
     const n = 256
     const img = c.createImageData(512, 512)
     for (let q = 0; q < 4; q++) {
-      const thick = (x: number, y: number) => {
+      // Thickness of the whole puff first, with a margin, because the light on it compares neighbours.
+      const [mx, my, w] = [7, 11, n + 14]
+      const puff = new Float64Array(w * (n + 2 * my))
+      for (let y = -my, o = 0; y < n + my; y++) for (let x = -mx; x < n + mx; x++, o++) {
         const [u, v] = [x / n, y / n]
         const [dx, dy] = [u * 2 - 1, v * 2 - 1]
         const curl = layers(clamp(u, 0, 0.999), clamp(v, 0, 0.999), 5, 71 + q * 9, 5)
-        return clamp((1 - Math.hypot(dx, dy) * 1.12 + (curl - 0.5) * 1.15) * 1.7)
+        puff[o] = clamp((1 - Math.hypot(dx, dy) * 1.12 + (curl - 0.5) * 1.15) * 1.7)
       }
+      const thick = (x: number, y: number) => puff[(y + my) * w + x + mx]
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
         const rim = clamp((1 - Math.hypot((x / n) * 2 - 1, (y / n) * 2 - 1)) * 5)
         const a = thick(x, y)

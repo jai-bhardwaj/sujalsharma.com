@@ -133,6 +133,8 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   const light = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches
   paintAt(lite ? 0.35 : light ? 0.5 : 1)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: light, powerPreference: 'high-performance' })
+  // Asking every shader for its error log makes the page wait for the graphics card, once for each of about 60 shaders.
+  renderer.debug.checkShaderErrors = false
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.NeutralToneMapping

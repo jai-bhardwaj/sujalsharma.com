@@ -4,6 +4,14 @@ import '@astryxdesign/core/astryx.css'
 import '../../journey/fonts.css'
 import '../../journey/site.css'
 import tunnel from '../../journey/tunnel/tunnel.webp'
+import geist from '../../journey/fonts/geist-latin-wght-normal.woff2'
+import shoulders from '../../journey/fonts/big-shoulders-latin-wght-normal.woff2'
+import mukta from '../../journey/fonts/mukta-latin-800-normal.woff2'
+import hindi from '../../journey/fonts/mukta-signs.woff2'
+import telugu from '../../journey/fonts/telugu-signs.woff2'
+
+// The signs and place names in the scene are painted with these, so the scene can't be built until they are here.
+const FONTS = [shoulders, mukta, hindi, telugu, geist]
 
 const TITLE = 'Sujal Sharma, backend, full-stack and AI engineer'
 const DESC =
@@ -26,6 +34,7 @@ export default function JourneyLayout({ children }: { children: React.ReactNode 
       <head>
         {/* The loading picture, asked for before the styles that use it */}
         <link rel="preload" as="image" href={tunnel.src} fetchPriority="high" />
+        {FONTS.map((f) => <link key={f} rel="preload" as="font" type="font/woff2" href={f} crossOrigin="anonymous" />)}
       </head>
       <body>{children}</body>
     </html>
