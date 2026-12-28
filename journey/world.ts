@@ -214,10 +214,9 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   const { wood, mow } = plants(light || lite, time)
   scene.add(ground, sea.mesh, wood, railway(), ...peaks.meshes, ...hills)
   const places = createPlaces(scene, signs, light, sea.map)
-  // What the lake mirrors: the sky, the far shore, the city, and every light
+  // What the lake mirrors: the sky, the far shore and the city
   dome.traverse((o) => o.layers.enable(MIRRORED))
   for (const o of [...peaks.meshes, ...hills]) o.layers.enable(MIRRORED)
-  scene.traverse((o) => { if (o instanceof THREE.Light) o.layers.enable(MIRRORED) })
   const shore = new THREE.Vector3()
   for (const group of [ground, wood]) for (const o of group.children) {
     if (!(o instanceof THREE.Mesh)) continue
@@ -227,6 +226,8 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     if (Math.abs(shore.x - HARBOUR.x) < HARBOUR.rx + 40 && shore.z < 40) o.layers.enable(MIRRORED)
   }
   const train = createTrain(scene)
+  // The mirror sees every light, the headlight too. With one light fewer it would need its own copy of each shader.
+  scene.traverse((o) => { if (o instanceof THREE.Light) o.layers.enable(MIRRORED) })
 
   // Place names stand in the sky, behind the landmarks and in front of the hills.
   type Title = { m: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; w: number; h: number }
@@ -546,7 +547,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   const draw = () => {
     // Shadows are only redrawn while something that casts one is moving.
     // They stay where they belong between two drawings, so a busy machine can draw them every second or third frame.
-    if ((Math.abs(shown - shadowAt) > 1e-5 || time.value < fresh || intro < 1 || still) && (still || ++turn % STEPS[level].every === 0)) {
+    if ((!(Math.abs(shown - shadowAt) <= 1e-5) || time.value < fresh || intro < 1 || still) && (still || ++turn % STEPS[level].every === 0)) {
       renderer.shadowMap.needsUpdate = true
       shadowAt = shown
     }
@@ -616,7 +617,8 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     const dot = new Uint8Array(4)
     const times: number[] = []
     const start = performance.now()
-    for (let i = 0; i < 9 && performance.now() - start < 400; i++) {
+    const spent = () => performance.now() - start
+    for (let i = 0; i < 9 && (i < 5 ? spent() < 1500 : spent() < 500); i++) {
       const from = performance.now()
       shadowAt = NaN
       pick(rest)
@@ -624,9 +626,11 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
       times.push(performance.now() - from)
     }
-    // The first few wake the card up.
-    const kept = times.length > 5 ? times.slice(3) : times.slice(-1)
-    return kept.reduce((a, b) => a + b) / kept.length
+    // The first one wakes the card up. Of the others the middle one counts, so a single pause changes nothing.
+    const kept = (times.length > 1 ? times.slice(1) : times).sort((a, b) => a - b)
+    const took = kept[(kept.length - 1) >> 1]
+    canvas.dataset.took = took.toFixed(0)
+    return took
   }
   const BUDGET = 9
   const measure = () => {
@@ -634,7 +638,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     for (let i = 0; i < 3 && level < STEPS.length - 1; i++) {
       const took = clock(false)
       if (took <= BUDGET) break
-      settle(level + (took > BUDGET * 3 ? 3 : took > BUDGET * 1.7 ? 2 : 1))
+      settle(level + (took > BUDGET * 1.7 ? 2 : 1))
     }
     if (level > 1 && !light) calm = leastCalm()
     if (!light) {
@@ -762,7 +766,23 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   // A tiny picture of the same kind is enough to build them for.
   let probe: THREE.WebGLRenderTarget | null = null
   if (sharp) { probe = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }); renderer.setRenderTarget(probe) }
-  const built = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))
+  canvas.dataset.stage = 'shaders'
+  renderer.compile(scene, camera)
+  if (!sharp) {
+    // A phone draws straight onto the page, but the harbour's mirror is still a picture of its own, and what it shows needs shaders for that.
+    probe = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
+    renderer.setRenderTarget(probe)
+    const mirror = new THREE.Layers()
+    mirror.set(MIRRORED)
+    const done = new Set<string>()
+    scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.Points) || !o.layers.test(mirror)) return
+      const key = `${[o.material].flat().map((m: THREE.Material) => m.id)} ${o instanceof THREE.InstancedMesh} ${o.receiveShadow}`
+      if (done.has(key)) return
+      done.add(key)
+      renderer.compile(o, camera, scene)
+    })
+  }
   renderer.setRenderTarget(null)
   probe?.dispose()
   // Pictures and shapes now live on the graphics card. Letting go of the originals is what keeps the page inside a phone's memory.
@@ -778,11 +798,40 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
       }
     }
   }
-  const opened = built.then(() => {
+  const nap = () => new Promise((r) => setTimeout(r, 8))
+  // Waits until the graphics card has done everything it was given, while the page stays free
+  const caughtUp = async () => {
+    const gl = renderer.getContext() as WebGL2RenderingContext
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    gl.flush()
+    const until = performance.now() + 10000
+    do await nap(); while (mark && !gone && !gl.isContextLost() && performance.now() < until && gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED)
+    gl.deleteSync(mark)
+  }
+  const open = async () => {
+    // Every shader, not only the last one of each material. Asking for one that is not done would hold the page up.
+    const until = performance.now() + 20000
+    while (!gone && performance.now() < until && renderer.info.programs?.some((p) => !(p as unknown as { isReady: () => boolean }).isReady())) await nap()
+    await caughtUp()
     if (gone) return
-    for (const rest of quick ? [true, false] : [true]) { pick(rest); draw() }
+    // The first picture sends every shape and texture to the graphics card, so it is made in parts, with a breath after each.
+    canvas.dataset.stage = 'first pictures'
+    const parts = 12
+    const drawn = all.filter(({ o }) => 'geometry' in o)
+    const masks = drawn.map(({ o }) => o.layers.mask)
+    for (const { o } of drawn) o.layers.mask = 0
+    for (let k = 0; k < parts; k++) {
+      const [a, b] = [Math.floor((drawn.length * k) / parts), Math.floor((drawn.length * (k + 1)) / parts)]
+      for (let i = a; i < b; i++) drawn[i].o.layers.mask = masks[i]
+      for (const rest of quick ? [true, false] : [true]) { renderer.shadowMap.needsUpdate = true; pick(rest); draw() }
+      for (let i = a; i < b; i++) drawn[i].o.layers.mask = 0
+      await caughtUp()
+      if (gone) return
+    }
+    drawn.forEach(({ o }, i) => { o.layers.mask = masks[i] })
     for (const { o, culled, visible } of all) { o.frustumCulled = culled; o.visible = visible }
     release()
+    canvas.dataset.stage = 'timing'
     if (!still) {
       pose(2.46)
       scene.updateMatrixWorld()
@@ -791,8 +840,10 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     shadowAt = NaN
     intro = still ? 1 : 0
     ready = true
+    canvas.dataset.stage = 'ride'
     ask()
-  })
+  }
+  const opened = open()
 
   const caster = new THREE.Raycaster()
   return {

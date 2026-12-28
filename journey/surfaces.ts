@@ -66,6 +66,7 @@ const layers = (u: number, v: number, n: number, k: number, count: number) => {
 }
 
 const pixels = (size: number, at: (o: number) => readonly [number, number, number]) => {
+  const dots = new Uint8ClampedArray(size * size * 4)
   const t = canvasTexture(size, size, (c) => {
     const img = c.createImageData(size, size)
     for (let o = 0, i = 0; o < size * size; o++, i += 4) {
@@ -76,16 +77,15 @@ const pixels = (size: number, at: (o: number) => readonly [number, number, numbe
       img.data[i + 3] = 255
     }
     c.putImageData(img, 0, 0)
-  }, false)
+    dots.set(img.data)
+  }, false, 1, true)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
-  return t
+  return { t, dots }
 }
 
 // The slope of the ground picture, worked out once: turf in the first two numbers, rock in the other two
-const slopes = (t: THREE.CanvasTexture) => {
-  const c = t.image.getContext('2d')
-  const n = t.image.width
-  const from = c?.getImageData(0, 0, n, n).data ?? new Uint8ClampedArray(n * n * 4)
+const slopes = (from: Uint8ClampedArray) => {
+  const n = Math.sqrt(from.length / 4)
   const out = new Uint8Array(n * n * 4)
   const at = (x: number, y: number, k: number) => from[(((y + n) % n) * n + ((x + n) % n)) * 4 + k]
   for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) for (const k of [0, 1]) {
@@ -106,7 +106,7 @@ const slopes = (t: THREE.CanvasTexture) => {
 }
 
 let kept: ReturnType<typeof make> | null = null
-const make = () => { const set = draw(); return { ...set, relief: slopes(set.ground) } }
+const make = () => { const { ground, ...set } = draw(); return { ...set, ground: ground.t, relief: slopes(ground.dots) } }
 const draw = () => ({
   // Red: turf. Green: cracked rock. Blue: wide, soft patches.
   ground: (() => {
@@ -119,7 +119,7 @@ const draw = () => ({
   // Soot and wear on metal: smooth where it has been wiped, dull where it has not
   grime: (() => {
     const [soot, streak] = [sheets(256, 6, 41, 5), sheet(256, 64, 44)]
-    return pixels(256, (o) => [1, 0.5 + 0.5 * clamp(clamp(soot[o] * 1.7 - 0.35) + streak[o] * 0.12), 1])
+    return pixels(256, (o) => [1, 0.5 + 0.5 * clamp(clamp(soot[o] * 1.7 - 0.35) + streak[o] * 0.12), 1]).t
   })(),
   // Dressed grey stone in courses
   stone: canvasTexture(1024, 1024, (c) => {
@@ -158,7 +158,7 @@ const draw = () => ({
       img.data[i + 2] *= k * (1 - moss * 0.45)
     }
     c.putImageData(img, 0, 0)
-  }),
+  }, true, 1, true),
   // Leaves on the left, a fir branch on the right, and a plain corner for bark
   leaves: canvasTexture(1024, 512, (c) => {
     const leaf = (x: number, y: number, r: number, a: number, v: number) => {
@@ -229,7 +229,7 @@ const draw = () => ({
       }
     }
     c.putImageData(img, 0, 0)
-  }, false),
+  }, false, 1, true),
 })
 export const surfaces = () => (kept ??= make())
 export const dropSurfaces = () => { kept = null }

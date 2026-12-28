@@ -171,12 +171,13 @@ export const dropPictures = (sent: (t: THREE.Texture) => boolean) => {
   for (const t of pictures.splice(0)) if (sent(t)) t.image.width = t.image.height = 0
 }
 
+// `byPixel` is for pictures worked out pixel by pixel. They stay in ordinary memory, because fetching them back from the graphics card holds the page up.
 // `share` makes the picture smaller than it is drawn: 0.5 is half as wide and half as high.
-export function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, color = true, share = 1) {
+export function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, color = true, share = 1, byPixel = false) {
   const el = document.createElement('canvas')
   el.width = Math.round(w * share)
   el.height = Math.round(h * share)
-  const ctx = el.getContext('2d')
+  const ctx = el.getContext('2d', { willReadFrequently: byPixel })
   if (ctx) { ctx.scale(share, share); draw(ctx) }
   const t = new THREE.CanvasTexture(el)
   if (color) t.colorSpace = THREE.SRGBColorSpace
