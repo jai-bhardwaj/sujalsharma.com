@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { COLUMNS, MID, TICK, type Book } from './engine'
-import { GAP, LAST, bake, between, box, canvasTexture, clamp, cyl, mat, mesh, ramp, rand } from './kit'
+import { GAP, LAST, bake, between, box, canvasTexture, finely, clamp, cyl, mat, mesh, ramp, rand } from './kit'
 import { createCities } from './cities'
 import { createFar } from './far'
 import { createHarbour, MIRRORED } from './harbour'
@@ -145,7 +145,7 @@ export function createPlaces(scene: THREE.Scene, signs: readonly Sign[], light: 
       c.fillRect(110, 236 + i * 78, w, 22)
       c.globalAlpha = 1
     }
-  })
+  }, true, finely())
   const file = new THREE.Group()
   file.position.set(GAP * 5 + 1, 1, -14)
   file.rotation.x = -0.2

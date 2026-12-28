@@ -252,9 +252,26 @@ export function mountains() {
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
       gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, clamp(.3 + (-vAt.z - 108.) * .0027 - vAt.y * .002, 0., .8));`)
   }
-  const o = new THREE.Mesh(g, m)
-  o.frustumCulled = false
-  return { mesh: o, haze: haze.value }
+  // One shape cut into strips from west to east, so only the part of the range in view is drawn.
+  const strips = 14
+  const meshes = Array.from({ length: strips }, (_, k) => {
+    const [a, b] = [(nx / strips) * k, (nx / strips) * (k + 1)]
+    const faces: number[] = []
+    const box = new THREE.Box3()
+    const at = new THREE.Vector3()
+    for (let j = 0; j <= nz; j++) for (let i = a; i <= b; i++) box.expandByPoint(at.fromBufferAttribute(p, j * (nx + 1) + i))
+    for (let j = 0; j < nz; j++) for (let i = a; i < b; i++) {
+      const q = j * (nx + 1) + i
+      faces.push(q, q + nx + 1, q + 1, q + nx + 1, q + nx + 2, q + 1)
+    }
+    const part = new THREE.BufferGeometry()
+    for (const [name, value] of Object.entries(g.attributes)) part.setAttribute(name, value)
+    part.setIndex(faces)
+    part.boundingBox = box
+    part.boundingSphere = box.getBoundingSphere(new THREE.Sphere())
+    return new THREE.Mesh(part, m)
+  })
+  return { meshes, haze: haze.value }
 }
 
 // The furthest ridges are flat shapes. Their colour is mixed from the sky each frame.
@@ -494,6 +511,7 @@ export function grove(spots: readonly Spot[], light: boolean) {
 
 export function plants(light: boolean, time: { value: number }) {
   const out = new THREE.Group()
+  const lawns: { m: THREE.InstancedMesh; n: number }[] = []
   const kinds = treeKinds(!light)
   const distant = treeKinds(false)
   const leaf = leafy()
@@ -586,8 +604,10 @@ export function plants(light: boolean, time: { value: number }) {
     grass.receiveShadow = true
     grass.computeBoundingSphere()
     out.add(grass)
+    lawns.push({ m: grass, n: used })
   }
-  return out
+  // The tufts are scattered in no order, so any share of them still covers all of the ground.
+  return { wood: out, mow: (share: number) => { for (const { m, n } of lawns) m.count = Math.ceil(n * share) } }
 }
 
 // Broken stone, seen from above.

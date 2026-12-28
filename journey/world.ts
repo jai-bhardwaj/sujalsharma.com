@@ -4,7 +4,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { seedBook, type Book } from './engine'
-import { GAP, LAST, TUNNELS, between, cant, clamp, curve, grade, ramp, reseed, resetMats, trackY, trackZ, type V3 } from './kit'
+import { GAP, LAST, TUNNELS, between, cant, clamp, curve, grade, ramp, reseed, dropPictures, paintAt, resetMats, seen, trackY, trackZ, type V3 } from './kit'
 import { MIRRORED } from './harbour'
 import { HARBOUR, mountains, plants, railway, ridges, terrain, water } from './land'
 import { dropSurfaces } from './surfaces'
@@ -126,11 +126,12 @@ void main(){
   #include <colorspace_fragment>
 }`
 
-export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], titles: readonly string[], still: boolean): World {
+export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], titles: readonly string[], still: boolean, lite = false): World {
   reseed()
   resetMats()
   dropSurfaces()
   const light = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches
+  paintAt(lite ? 0.35 : light ? 0.5 : 1)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: light, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
@@ -193,7 +194,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
 
   const sun = new THREE.DirectionalLight('#fff', 3)
   sun.castShadow = true
-  sun.shadow.mapSize.setScalar(light ? 1536 : 3072)
+  sun.shadow.mapSize.setScalar(lite ? 1024 : light ? 1536 : 3072)
   renderer.shadowMap.autoUpdate = false
   sun.shadow.radius = 3
   sun.shadow.intensity = 0.8
@@ -207,12 +208,13 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   const sea = water()
   const hills = ridges()
   const peaks = mountains()
-  const [ground, wood] = [terrain(), plants(light, time)]
-  scene.add(ground, sea.mesh, wood, railway(), peaks.mesh, ...hills)
+  const ground = terrain()
+  const { wood, mow } = plants(light || lite, time)
+  scene.add(ground, sea.mesh, wood, railway(), ...peaks.meshes, ...hills)
   const places = createPlaces(scene, signs, light, sea.map)
   // What the lake mirrors: the sky, the far shore, the city, and every light
   dome.traverse((o) => o.layers.enable(MIRRORED))
-  for (const o of [peaks.mesh, ...hills]) o.layers.enable(MIRRORED)
+  for (const o of [...peaks.meshes, ...hills]) o.layers.enable(MIRRORED)
   scene.traverse((o) => { if (o instanceof THREE.Light) o.layers.enable(MIRRORED) })
   const shore = new THREE.Vector3()
   for (const group of [ground, wood]) for (const o of group.children) {
@@ -250,11 +252,14 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     c.fillStyle = '#fff'
     lines.forEach((l, i) => c.fillText(l, 12 + box[i].actualBoundingBoxLeft, 12 + cap + i * lead))
     const tex = new THREE.CanvasTexture(el)
+    tex.onUpdate = () => { el.width = el.height = 0 }
     tex.colorSpace = THREE.SRGBColorSpace
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
-    t.m.material.map?.dispose()
+    const old = t.m.material.map
+    old?.dispose()
+    if (old?.image instanceof HTMLCanvasElement) old.image.width = old.image.height = 0
     t.m.material.map = tex
-    t.m.material.needsUpdate = true
+    t.m.material.needsUpdate = !old
     t.w = el.width
     t.h = el.height
   }
@@ -384,8 +389,8 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
 
   // Two pictures on a computer: a sharp one for rest and a lighter one for moving. Both are kept, so changing between them costs nothing.
   type View = { composer: EffectComposer; bloom: UnrealBloomPass }
-  const view = (): View => {
-    const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
+  const view = (samples: number): View => {
+    const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples }))
     composer.addPass(new RenderPass(scene, camera))
     const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), GLOW, 0.5, 1.12)
     const full = bloom.setSize.bind(bloom)
@@ -394,7 +399,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     composer.addPass(new OutputPass())
     return { composer, bloom }
   }
-  const [sharp, quick] = light ? [null, null] : [view(), view()]
+  const [sharp, quick] = light ? [null, null] : [view(devicePixelRatio >= 1.5 ? 2 : 4), view(4)]
 
   let target = 0
   let shown = 0
@@ -415,6 +420,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   let tick = 0
   let [px, py, qx, qy, raf, last] = [0, 0, 0, 0, 0, 0]
 
+  const lines = new THREE.Matrix4()
   const pose = (t: number) => {
     setSky(t)
     const { a, b, c, n, v } = mood(t)
@@ -461,6 +467,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     if (intro < 1) opening(intro)
     if (cab > 0) chase(front, cab * cab * (3 - 2 * cab), qx, qy)
     sway(0.35 + 0.65 * cab)
+    seen.setFromProjectionMatrix(lines.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     places.update(t, time.value, still, camera.position, uniforms.low.value)
     dome.position.set(camera.position.x, 0, camera.position.z)
   }
@@ -511,21 +518,33 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     }
   }
 
-  // While moving, the picture is a little lighter than at rest, and gets lighter still on a machine that cannot keep up.
+  // Each step down draws a little less while moving: fewer pixels, shadows less often, thinner grass.
+  // The step is chosen by timing this device behind the loading picture, so nothing has to change during the ride.
+  type Step = { scale: number; every: number; lawn: number; glow: boolean }
+  const STEPS: readonly Step[] = [
+    { scale: 1, every: light ? 2 : 1, lawn: 1, glow: true },
+    { scale: 0.87, every: 2, lawn: 0.8, glow: true },
+    { scale: 0.75, every: 2, lawn: 0.55, glow: true },
+    { scale: 0.62, every: 3, lawn: 0.35, glow: false },
+  ]
+  let level = 0
   // `moving` and `calm` are shares of the full resolution. At rest a computer never goes below 1.5 real pixels for each page pixel.
   let moving = 1
   let calm = 1
   let slow = false
-  let tries: number[] = []
+  let downs = 0
+  let was = 0
   let gaps: number[] = []
   let skip = false
   let idle = false
   let glows = true
   let fresh = 0
   let shadowAt = NaN
+  let turn = 0
   const draw = () => {
     // Shadows are only redrawn while something that casts one is moving.
-    if (Math.abs(shown - shadowAt) > 1e-5 || time.value < fresh || intro < 1 || still) {
+    // They stay where they belong between two drawings, so a busy machine can draw them every second or third frame.
+    if ((Math.abs(shown - shadowAt) > 1e-5 || time.value < fresh || intro < 1 || still) && (still || ++turn % STEPS[level].every === 0)) {
       renderer.shadowMap.needsUpdate = true
       shadowAt = shown
     }
@@ -538,7 +557,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   let resting = true
   let sparks = 0
   // The lowest share of the full resolution, for moving and for rest
-  const least = () => (light ? Math.min(1, 1.75 / full) : Math.min(1, 0.8 / full))
+  const least = () => (light ? Math.min(1, 1.5 / full) : Math.min(1, 0.8 / full))
   const leastCalm = () => Math.min(1, 1.5 / full)
   const sizes = () => {
     // Resizing the page's own canvas makes a phone stutter, so a phone keeps one size for moving and rest.
@@ -559,36 +578,77 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     // The shadow size phones use
     if (!light) { sun.shadow.mapSize.setScalar(1536); sun.shadow.map?.dispose(); sun.shadow.map = null; shadowAt = NaN }
   }
+  const settle = (to: number) => {
+    level = clamp(to, 0, STEPS.length - 1)
+    canvas.dataset.step = String(level + 1)
+    glows = STEPS[level].glow
+    mow(STEPS[level].lawn)
+    if (level > 1) ease()
+    moving = Math.max(least(), first * STEPS[level].scale)
+    sizes()
+  }
   // Looks at how long frames usually take. One long pause, such as a page still loading, says nothing.
+  // The device was timed before the ride opened, so this only steps in when it has become slower since, for example from heat.
   const judge = (gap: number, rest: boolean) => {
     if (gap > 6000) return
     gaps.push(gap)
-    if (gaps.length < 24 && (gaps.length < 3 || gaps.reduce((a, b) => a + b) < 1500)) return
+    if (gaps.length < 60 && (gaps.length < 3 || gaps.reduce((a, b) => a + b) < 2500)) return
     const typical = gaps.sort((a, b) => a - b)[gaps.length >> 1]
     gaps = []
     if (rest) {
-      if (typical > (slow ? 48 : 24) && !light) {
-        if (calm > leastCalm()) { calm = Math.max(leastCalm(), calm * 0.8); sizes() }
-        ease()
-      }
+      if (typical > (slow ? 48 : 24) && !light && calm > leastCalm()) { calm = Math.max(leastCalm(), calm * 0.8); sizes() }
+      if (typical > (slow ? 48 : 24)) ease()
       return
     }
-    if (typical < 21 || tries.length > 5) return
-    // If a lighter picture is no faster, the picture was not the reason. Give the sharper one back.
-    if (tries.length === 2 && typical > tries[0] * 0.9) { moving = first; tries = [0, 0, 0, 0, 0, 0]; sizes(); return }
-    tries.push(typical)
-    ease()
-    if (moving > least()) moving = Math.max(least(), moving * clamp(Math.sqrt(17 / typical), 0.4, 0.88))
-    else if (glows && sharp) glows = false
-    sizes()
+    // A step that did not help is taken back: something other than the picture is holding this device up, such as its battery saver.
+    if (was && typical > was * 0.9) { was = 0; downs = 9; settle(level - 1); return }
+    was = 0
+    if (typical < 22 || downs > 2 || level === STEPS.length - 1) return
+    downs++
+    was = typical
+    settle(level + 1)
+  }
+  // Draws the busiest view a few times and waits for the graphics card each time, to see what this device can do.
+  const clock = (rest: boolean) => {
+    const gl = renderer.getContext()
+    const dot = new Uint8Array(4)
+    const times: number[] = []
+    const start = performance.now()
+    for (let i = 0; i < 9 && performance.now() - start < 400; i++) {
+      const from = performance.now()
+      shadowAt = NaN
+      pick(rest)
+      draw()
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
+      times.push(performance.now() - from)
+    }
+    // The first few wake the card up.
+    const kept = times.length > 5 ? times.slice(3) : times.slice(-1)
+    return kept.reduce((a, b) => a + b) / kept.length
+  }
+  const BUDGET = 9
+  const measure = () => {
+    settle(lite ? 3 : 0)
+    for (let i = 0; i < 3 && level < STEPS.length - 1; i++) {
+      const took = clock(false)
+      if (took <= BUDGET) break
+      settle(level + (took > BUDGET * 3 ? 3 : took > BUDGET * 1.7 ? 2 : 1))
+    }
+    if (level > 1 && !light) calm = leastCalm()
+    if (!light) {
+      const took = clock(true)
+      if (took > 13) { calm = Math.max(leastCalm(), calm * Math.sqrt(13 / took)); sizes() }
+    }
   }
   let first = 1
-  const aside = () => (canvas.clientWidth > 640 && canvas.clientHeight <= 480 ? 1 : 0)
+  // The size of the canvas on the page, read only when it changes, because reading it makes the browser lay the page out
+  let [wide, high] = [canvas.clientWidth, canvas.clientHeight]
+  const aside = () => (wide > 640 && high <= 480 ? 1 : 0)
   let plain = false
   const lens = () => {
     const base = camera.aspect < 0.9 ? 40 : 32
     camera.fov = base + cab * ((camera.aspect < 0.9 ? 16 : 14) + Math.min(5, Math.abs(pace) * 0.28))
-    const [w, h] = [canvas.clientWidth, canvas.clientHeight]
+    const [w, h] = [wide, high]
     // Tall text leaves less room, so the whole picture shrinks towards the top of the screen.
     // On a phone held sideways the text is on the left, and the picture moves to the right.
     const beside = plain ? 0 : aside() * (1 - cab)
@@ -661,13 +721,15 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     if (!w || !h) return
-    full = Math.min(devicePixelRatio, light ? 3 : 2, Math.sqrt((light ? 3.2e6 : 6.4e6) / (w * h)))
+    full = Math.min(devicePixelRatio, light ? 3 : 2, Math.sqrt((lite ? 1e6 : light ? 1.9e6 : 5.6e6) / (w * h)))
     if (size === `${w} ${h} ${full}`) return
     size = `${w} ${h} ${full}`
+    wide = w
+    high = h
     ratio = 0
     // While moving, a large window draws no more pixels than a small one, but never less than one for each page pixel.
-    if (!tries.length) moving = first = light ? 1 : Math.min(1, Math.max(Math.sqrt(2.2e6 / (w * h)), 1) / full)
-    moving = Math.max(least(), moving)
+    first = light ? 1 : Math.min(1, Math.max(Math.sqrt(2.2e6 / (w * h)), 1) / full)
+    moving = Math.max(least(), first * STEPS[level].scale)
     calm = Math.max(leastCalm(), calm)
     renderer.setSize(w, h, false)
     for (const v of [sharp, quick]) v?.composer.setSize(w, h)
@@ -695,13 +757,35 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
   scene.updateMatrixWorld()
   scene.traverse((o) => { all.push({ o, culled: o.frustumCulled, visible: o.visible }); o.frustumCulled = false; o.visible = true })
   // The graphics card builds all the shaders side by side while the page stays free. The first picture follows when they are done.
-  if (sharp) renderer.setRenderTarget(sharp.composer.renderTarget1)
+  // A tiny picture of the same kind is enough to build them for.
+  let probe: THREE.WebGLRenderTarget | null = null
+  if (sharp) { probe = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }); renderer.setRenderTarget(probe) }
   const built = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))
   renderer.setRenderTarget(null)
+  probe?.dispose()
+  // Pictures and shapes now live on the graphics card. Letting go of the originals is what keeps the page inside a phone's memory.
+  const release = () => {
+    dropPictures((t) => (renderer.properties.get(t) as { __version?: number }).__version === t.version)
+    for (const { o } of all) {
+      if (!(o instanceof THREE.Mesh) || places.lamps.includes(o)) continue
+      const g: THREE.BufferGeometry = o.geometry
+      if (!g.boundingBox) g.computeBoundingBox()
+      if (!g.boundingSphere) g.computeBoundingSphere()
+      for (const a of [...Object.values(g.attributes), g.index]) {
+        if (a instanceof THREE.BufferAttribute && !(a instanceof THREE.InstancedBufferAttribute) && a.usage === THREE.StaticDrawUsage) a.array = a.array.slice(0, 0)
+      }
+    }
+  }
   const opened = built.then(() => {
     if (gone) return
     for (const rest of quick ? [true, false] : [true]) { pick(rest); draw() }
     for (const { o, culled, visible } of all) { o.frustumCulled = culled; o.visible = visible }
+    release()
+    if (!still) {
+      pose(2.46)
+      scene.updateMatrixWorld()
+      measure()
+    }
     shadowAt = NaN
     intro = still ? 1 : 0
     ready = true
@@ -739,6 +823,7 @@ export function createWorld(canvas: HTMLCanvasElement, signs: readonly Sign[], t
     resize,
     dispose: () => {
       gone = true
+      ready = false
       cancelAnimationFrame(raf)
       for (const v of [sharp, quick]) v?.composer.dispose()
       renderer.dispose()

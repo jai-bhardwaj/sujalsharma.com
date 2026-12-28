@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
-import { JOINT, back, bake, box, cant, canvasTexture, clamp, curve, cyl, grade, lathe, mat, mesh, slope, trackY, trackZ, TUNNELS, type V3 } from './kit'
+import { JOINT, back, bake, box, cant, canvasTexture, finely, clamp, curve, cyl, grade, lathe, mat, mesh, slope, trackY, trackZ, TUNNELS, type V3 } from './kit'
 import { surfaces } from './surfaces'
 
 // A black mixed-traffic steam engine, its tender and four maroon coaches, in the style of the engines
@@ -85,7 +85,7 @@ function livery(kind: 'paint' | 'shine' | 'glow') {
       }
       pane(x + 0.008, 0.026, 0.442, 0.703, pick('#171c20', 0.04, '#e8b26c'), 9)
     }
-  }, kind !== 'shine')
+  }, kind !== 'shine', finely())
 }
 
 const plate = () => canvasTexture(1024, 176, (c) => {

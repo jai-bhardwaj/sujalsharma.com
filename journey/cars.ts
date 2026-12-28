@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { rand, type V3 } from './kit'
+import { rand, seen, type V3 } from './kit'
 
 // Road vehicles built from smooth sections: three kinds of car, the auto rickshaw and a motorbike with its rider.
 // Every corner of a model carries its colour and a `look`: how much of the vehicle's own paint it takes, how rough it is, and how much it shines.
@@ -240,38 +240,52 @@ export function traffic(scene: THREE.Scene, lanes: readonly Lane[]) {
   const all = lanes.flatMap((l) => l.kinds.map((kind, i) => ({ l, kind, at: (i + rand() * 0.3) / l.kinds.length })))
   const paint = finish()
   const d = new THREE.Object3D()
+  const ball = new THREE.Sphere(new THREE.Vector3(), 3.4)
   const shadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), haze(), all.length)
   shadow.frustumCulled = false
   const fleets = (Object.keys(MODELS) as Kind[]).flatMap((kind) => {
-    const mine = all.map((v, i) => ({ ...v, i })).filter((v) => v.kind === kind)
+    const mine = all.filter((v) => v.kind === kind)
     if (!mine.length) return []
     const m = new THREE.InstancedMesh(MODELS[kind](), paint, mine.length)
     m.frustumCulled = false
     m.receiveShadow = true
-    mine.forEach((_, i) => m.setColorAt(i, new THREE.Color(COATS[kind][(i * 3 + mine.length) % COATS[kind].length])))
+    const coats = mine.map((_, i) => new THREE.Color(COATS[kind][(i * 3 + mine.length) % COATS[kind].length]))
+    coats.forEach((c, i) => m.setColorAt(i, c))
+    m.instanceColor?.setUsage(THREE.DynamicDrawUsage)
     scene.add(m)
-    return [{ m, mine, size: kind === 'bike' ? [2, 0.7] : kind === 'auto' || kind === 'green' ? [3, 1.75] : [4.7, 2.3] }]
+    return [{ m, mine, coats, size: kind === 'bike' ? [2, 0.7] : kind === 'auto' || kind === 'green' ? [3, 1.75] : [4.7, 2.3] }]
   })
   scene.add(shadow)
   return (time: number, on: boolean) => {
     shadow.visible = on
-    for (const { m, mine, size } of fleets) {
+    let marks = 0
+    for (const { m, mine, coats, size } of fleets) {
       m.visible = on
       if (!on) continue
-      mine.forEach(({ l, at, i: n }, i) => {
+      let count = 0
+      mine.forEach(({ l, at }, i) => {
         const [x, z, a] = l.at(at + (time * l.speed) / l.long, l.off)
+        ball.center.set(x, l.y + 0.8, z)
+        if (!seen.intersectsSphere(ball)) return
         d.position.set(x, l.y, z)
         d.rotation.y = l.speed < 0 ? a + Math.PI : a
         d.scale.setScalar(1)
         d.updateMatrix()
-        m.setMatrixAt(i, d.matrix)
+        m.setMatrixAt(count, d.matrix)
+        m.setColorAt(count++, coats[i])
         d.position.y += 0.035
         d.scale.set(size[0], 1, size[1])
         d.updateMatrix()
-        shadow.setMatrixAt(n, d.matrix)
+        shadow.setMatrixAt(marks++, d.matrix)
       })
+      m.count = count
+      m.visible = count > 0
+      if (!count) continue
       m.instanceMatrix.needsUpdate = true
+      if (m.instanceColor) m.instanceColor.needsUpdate = true
     }
-    shadow.instanceMatrix.needsUpdate = true
+    shadow.count = marks
+    shadow.visible = marks > 0
+    if (marks) shadow.instanceMatrix.needsUpdate = true
   }
 }

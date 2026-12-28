@@ -102,10 +102,13 @@ export function noise(x: number, y: number) {
 }
 export const fbm = (x: number, y: number) => noise(x, y) * 0.55 + noise(x * 2.1 + 9, y * 2.1) * 0.28 + noise(x * 4.3, y * 4.3 + 5) * 0.17
 
+// What the camera sees in this frame. Things that move by the dozen are left out while they are off the screen.
+export const seen = new THREE.Frustum()
+
 export type V3 = readonly [number, number, number]
 
 const mats = new Map<string, THREE.MeshStandardMaterial>()
-export const resetMats = () => mats.clear()
+export const resetMats = () => { mats.clear(); pictures.length = 0 }
 export const mat = (color: string, roughness = 0.8, metalness = 0) => {
   const key = `${color}${roughness}${metalness}`
   const found = mats.get(key)
@@ -158,14 +161,26 @@ export function bake(group: THREE.Object3D, shadows = true): THREE.Group {
   return out
 }
 
-export function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, color = true) {
+// How finely the walls, coaches and pages are painted. A phone screen shows no more than half, and memory is what a phone runs out of.
+let fine = 1
+export const paintAt = (share: number) => { fine = share }
+export const finely = () => fine
+// Every painted canvas. Once the graphics card has its own copy, the original only takes up memory.
+const pictures: THREE.CanvasTexture[] = []
+export const dropPictures = (sent: (t: THREE.Texture) => boolean) => {
+  for (const t of pictures.splice(0)) if (sent(t)) t.image.width = t.image.height = 0
+}
+
+// `share` makes the picture smaller than it is drawn: 0.5 is half as wide and half as high.
+export function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, color = true, share = 1) {
   const el = document.createElement('canvas')
-  el.width = w
-  el.height = h
+  el.width = Math.round(w * share)
+  el.height = Math.round(h * share)
   const ctx = el.getContext('2d')
-  if (ctx) draw(ctx)
+  if (ctx) { ctx.scale(share, share); draw(ctx) }
   const t = new THREE.CanvasTexture(el)
   if (color) t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8
+  pictures.push(t)
   return t
 }

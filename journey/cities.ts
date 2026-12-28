@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { GAP, bake, between, box, canvasTexture, clamp, cyl, lathe, mat, mesh, noise, rand, type V3 } from './kit'
+import { GAP, bake, between, box, canvasTexture, clamp, finely, cyl, lathe, mat, mesh, noise, rand, type V3 } from './kit'
 import { traffic, type Kind, type Lane } from './cars'
 import { heightAt } from './land'
 import { lay, masonry } from './surfaces'
@@ -13,6 +13,7 @@ const PX = 128
 // A wall picture of eight bays by eight floors, and a second one with the windows that are lit at night.
 function wall(glows: Glow[], paint: (c: Pen, x: number, y: number, i: number, j: number, k: number) => void, lamp: (c: Pen, x: number, y: number, k: number) => void, base: string, look: { roughness: number; metalness: number }) {
   const size = CELLS * PX
+  // Lit windows are plain shapes, so half the detail is enough for them.
   const draw = (night: boolean) => canvasTexture(size, size, (c) => {
     c.fillStyle = night ? '#000' : base
     c.fillRect(0, 0, size, size)
@@ -21,7 +22,7 @@ function wall(glows: Glow[], paint: (c: Pen, x: number, y: number, i: number, j:
       if (night) lamp(c, i * PX, j * PX, k)
       else paint(c, i * PX, j * PX, i, j, k)
     }
-  })
+  }, true, finely() * (night ? 0.5 : 1))
   const [map, glow] = [draw(false), draw(true)]
   for (const t of [map, glow]) t.wrapS = t.wrapT = THREE.RepeatWrapping
   const m = new THREE.MeshStandardMaterial({ map, emissiveMap: glow, emissive: '#fff', emissiveIntensity: 0, ...look })
@@ -642,6 +643,7 @@ export function createCities(scene: THREE.Scene, glows: Glow[], light: boolean) 
   const flag = new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({ color: '#f07a1e', side: THREE.DoubleSide, roughness: 0.8 }))
   flag.position.set(GAP - 11.36, 12.1, -18.2)
   const rest = cloth.attributes.position.clone()
+  if (cloth.attributes.position instanceof THREE.BufferAttribute) cloth.attributes.position.setUsage(THREE.DynamicDrawUsage)
   scene.add(flag)
 
   return (t: number, time: number) => {

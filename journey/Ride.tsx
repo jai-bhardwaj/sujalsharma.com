@@ -24,18 +24,20 @@ const SIGNS: readonly Sign[] = [
 type Place = { t: number; stop: number; beat: number }
 
 // The train stands still while a stop is on screen and travels in the gaps.
-function journeyAt(stops: readonly HTMLElement[]): Place {
-  const vh = innerHeight
+// Where each stop begins and ends is measured once, because asking the page during a scroll makes it lay itself out again.
+type Span = { arrive: number; end: number }
+const spans = (stops: readonly HTMLElement[]) => stops.map((el): Span => ({ arrive: el.offsetTop, end: el.offsetTop + el.offsetHeight }))
+function journeyAt(stops: readonly Span[], vh: number): Place {
   const y = scrollY
   let t = 0
   let stop = -1
   let beat = 0
   stops.forEach((el, i) => {
-    const arrive = el.offsetTop
-    const depart = arrive + el.offsetHeight - vh
+    const { arrive } = el
+    const depart = el.end - vh
     if (i > 0) {
       const prev = stops[i - 1]
-      const leave = prev.offsetTop + prev.offsetHeight - vh
+      const leave = prev.end - vh
       const k = Math.max(0, Math.min(1, (y - leave) / (arrive - leave)))
       t += k * k * (3 - 2 * k)
     }
@@ -55,6 +57,12 @@ export function goTo(stop: number, beat = 0, now = false) {
   scrollTo({ top: el.offsetTop + (beat ? (room * (beat + 0.35)) / STOPS[stop].beats : 0), behavior: now ? 'instant' : undefined })
 }
 
+// If a phone closes the page while the scene is being built, the browser opens it again by itself.
+// The second time the scene is built smaller, and the third time the page goes without it.
+const NOTE = 'ride'
+const noted = () => { try { return Number(sessionStorage.getItem(NOTE)) || 0 } catch { return 0 } }
+const note = (n: number) => { try { if (n) sessionStorage.setItem(NOTE, String(n)); else sessionStorage.removeItem(NOTE) } catch { /* private windows may refuse */ } }
+
 export function useRide() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const line = useRef<HTMLElement>(null)
@@ -70,14 +78,18 @@ export function useRide() {
     let made: World | null = null
     let gone = false
     const stops = STOPS.map((s) => document.getElementById(s.id)).filter((s) => s !== null)
+    let [places, vh] = [spans(stops), innerHeight]
     const sync = () => {
-      const { t, stop, beat } = journeyAt(stops)
+      const { t, stop, beat } = journeyAt(places, vh)
       made?.go(still ? Math.round(t) : t)
       line.current?.style.setProperty('--at', String(t / (STOPS.length - 1)))
       const near = Math.round(t)
       setAt((o) => (o.near === near && o.stop === stop && o.beat === beat ? o : { near, stop, beat }))
     }
-    const size = () => { made?.resize(); sync() }
+    const survey = () => { places = spans(stops); vh = innerHeight; sync() }
+    const size = () => { made?.resize(); survey() }
+    const watch = new ResizeObserver(survey)
+    watch.observe(document.documentElement)
     const point = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') made?.point((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1)
     }
@@ -89,18 +101,28 @@ export function useRide() {
     const wait = new Promise((r) => setTimeout(r, 2500))
     // The loading picture is on screen before the building starts, because building holds the page up.
     const painted = new Promise((r) => { setTimeout(r, 150); requestAnimationFrame(() => setTimeout(r)) })
-    Promise.all([Promise.race([fonts, wait]).catch(() => undefined), painted]).then(() => {
+    const tried = noted()
+    let calm = 0
+    let giveUp = 0
+    const leaving = () => note(0)
+    const build = () => {
+      clearTimeout(giveUp)
       if (gone) return
+      setFailed(false)
+      if (tried > 1) { setFailed(true); return }
+      note(tried + 1)
       try {
-        made = createWorld(el, SIGNS, STOPS.map((s) => s.title), still)
+        made = createWorld(el, SIGNS, STOPS.map((s) => s.title), still, tried > 0)
       } catch (e) {
         console.warn('3D is not available, showing the page without it.', e)
+        note(0)
         setFailed(true)
         return
       }
       setWorld(made)
       // The scene opens once it runs evenly, not at its first picture, because the first few are the slowest.
       const open = () => {
+        calm = window.setTimeout(() => note(0), 8000)
         const start = performance.now()
         let last = start
         let even = 0
@@ -115,13 +137,26 @@ export function useRide() {
       }
       made.ready.then(open, () => setReady(true))
       sync()
-    })
+    }
+    Promise.all([Promise.race([fonts, wait]).catch(() => undefined), painted]).then(build)
+    // A phone may take the graphics card away from a page in the background. When it comes back, the scene is built again.
+    const lost = (e: Event) => { e.preventDefault(); made?.dispose(); made = null; setWorld(null); giveUp = window.setTimeout(() => setFailed(true), 4000) }
+    el.addEventListener('webglcontextlost', lost)
+    el.addEventListener('webglcontextrestored', build)
+    addEventListener('pagehide', leaving)
     sync()
     addEventListener('scroll', sync, { passive: true })
     addEventListener('resize', size)
     addEventListener('pointermove', point, { passive: true })
     return () => {
       gone = true
+      clearTimeout(calm)
+      clearTimeout(giveUp)
+      note(0)
+      watch.disconnect()
+      el.removeEventListener('webglcontextlost', lost)
+      el.removeEventListener('webglcontextrestored', build)
+      removeEventListener('pagehide', leaving)
       removeEventListener('scroll', sync)
       removeEventListener('resize', size)
       removeEventListener('pointermove', point)
