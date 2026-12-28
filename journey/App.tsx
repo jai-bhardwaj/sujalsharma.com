@@ -218,7 +218,6 @@ export default function App() {
               <Button size="lg" label="LinkedIn" icon={<LinkedIn />} href={LINKEDIN} />
               <Button size="lg" label="GitHub" icon={<GitHub />} href={GITHUB} />
             </div>
-            <p className="credit">Engine recording by <Link href="https://soundbible.com/2164-Steam-Train.html">Daniel Simion</Link>, whistle by <Link href="https://freesound.org/people/eliasheuninck/sounds/170464/">eliasheuninck</Link> and steam by Janis Lukss, all edited, <Link href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</Link></p>
           </>,
         ])}
       </main>

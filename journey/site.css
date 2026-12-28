@@ -290,8 +290,6 @@ section:last-child { margin-bottom: 0; }
   .secrets code { font-size: 12px; letter-spacing: -.03em; }
   .contact .astryx-button { padding-inline: 10px; font-size: 14px; }
 }
-.credit { margin-top: 14px; font-size: 13px; line-height: 1.45; color: var(--soft); }
-.credit a, .credit a * { color: inherit; font-size: inherit; line-height: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* While the 3D scene is being built: a glide through a tunnel. The picture is square, with the far end in its middle and a hole there 6.8% wide. */
 .load { --mid: 50%; --side: max(101vw, 126lvh); position: fixed; inset: 0; height: 100lvh; overflow: hidden; background: var(--load-night); }
